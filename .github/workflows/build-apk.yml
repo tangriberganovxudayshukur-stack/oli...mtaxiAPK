@@ -22,5 +22,5 @@ jobs:
         with:
           app_name: "MeningAppim"          # APK nomi (o‘zingiz o‘zgartiring)
           app_id: "com.sizningapp.nomi"    # Unikal ID (masalan: com.mycompany.myapp)
-          build_command: "npm install && npm run build"  # Frontend build buyrug‘i
-          web_dir: "dist"                  # Build natijasi qayerda bo‘lishi kerak (React/Vite uchun odatda "dist", Create-React-App uchun "build")
+         build_command: echo "No build needed"   # ← BU YERNI SHUNDAY QILING (bo‘sh emas!)
+          web_dir: "."                     # ← ENG MUHIMI SHU!
