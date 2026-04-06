@@ -17,4 +17,4 @@ jobs:
           app_name: "MeningOddiyApp"
           app_id: "com.mycompany.mystaticapp"
           build_command: echo "No build needed"   # npm yo‘q bo‘lgani uchun
-          web_dir: "."                            # HTML fayllar joylashgan papka
+          web_dir: "."                            # HTML fayllar  joylashgan papka
