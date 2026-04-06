@@ -1,7 +1,7 @@
 name: Frontend → APK
 
 on:
-  workflow_dispatch:  # Qo‘lda ishga tushirish uchun (GitHub’da tugma bosasiz)
+  workflow_dispatch:
 
 jobs:
   build-apk:
@@ -11,16 +11,10 @@ jobs:
       - name: Kodni yuklab olish
         uses: actions/checkout@v4
 
-      - name: Node.js o‘rnatish
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: 'npm'
-
-      - name: APK yaratish (web-to-apk-action)
+      - name: APK yaratish
         uses: cemcoe/web-to-apk-action@v1
         with:
-          app_name: "MeningAppim"          # APK nomi (o‘zingiz o‘zgartiring)
-          app_id: "com.sizningapp.nomi"    # Unikal ID (masalan: com.mycompany.myapp)
-         build_command: echo "No build needed"   # ← BU YERNI SHUNDAY QILING (bo‘sh emas!)
-          web_dir: "."                     # ← ENG MUHIMI  SHU!
+          app_name: "MeningOddiyApp"
+          app_id: "com.mycompany.mystaticapp"
+          build_command: echo "No build needed"   # npm yo‘q bo‘lgani uchun
+          web_dir: "."                            # HTML fayllar joylashgan papka
