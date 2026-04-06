@@ -1,0 +1,26 @@
+name: Frontend → APK
+
+on:
+  workflow_dispatch:  # Qo‘lda ishga tushirish uchun (GitHub’da tugma bosasiz)
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Kodni yuklab olish
+        uses: actions/checkout@v4
+
+      - name: Node.js o‘rnatish
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: APK yaratish (web-to-apk-action)
+        uses: cemcoe/web-to-apk-action@v1
+        with:
+          app_name: "MeningAppim"          # APK nomi (o‘zingiz o‘zgartiring)
+          app_id: "com.sizningapp.nomi"    # Unikal ID (masalan: com.mycompany.myapp)
+          build_command: "npm install && npm run build"  # Frontend build buyrug‘i
+          web_dir: "dist"                  # Build natijasi qayerda bo‘lishi kerak (React/Vite uchun odatda "dist", Create-React-App uchun "build")
