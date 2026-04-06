@@ -23,4 +23,4 @@ jobs:
           app_name: "MeningAppim"          # APK nomi (o‘zingiz o‘zgartiring)
           app_id: "com.sizningapp.nomi"    # Unikal ID (masalan: com.mycompany.myapp)
          build_command: echo "No build needed"   # ← BU YERNI SHUNDAY QILING (bo‘sh emas!)
-          web_dir: "."                     # ← ENG MUHIMI SHU!
+          web_dir: "."                     # ← ENG MUHIMI  SHU!
