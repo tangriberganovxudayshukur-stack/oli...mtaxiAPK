@@ -1,1 +1,2820 @@
+<!DOCTYPE html>
 
+<html lang="uz">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <title>Offline Taksometr (GPS)</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+ <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+   body {
+  font-family: Arial, sans-serif;
+  background: #111;
+  color: #0f0;
+  min-height: 100vh;
+  overflow-y: auto;   /* 🔥 BRAUZER SCROLL */
+}
+
+
+.app {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  min-height: 100vh;     /* 🔥 height emas */
+  margin: 0 auto;
+  background: #000;
+}
+
+
+
+  .box {
+
+      background: transparent;   /* TO‘LIQ SHAFFOF */
+
+      padding: 30px;
+
+      border-radius: 16px;
+
+      width: 100%;
+
+      max-width: 420px;
+
+      text-align: center;
+
+      box-shadow: 0 0 25px #0f0;
+      
+      position: relative;
+
+      z-index: 10;
+ 
+    }
+
+
+    h2 { font-size: 2rem; margin-bottom: 20px; }
+
+    .row { margin: 12px 0; font-size: 1.2rem; }
+
+    .price { font-size: 2.5rem; margin: 20px 0; }
+
+    button {
+
+      width: 100%;
+
+      padding: 14px;
+
+      margin-top: 10px;
+
+      font-size: 1.2rem;
+
+      border: none;
+
+      border-radius: 10px;
+
+      cursor: pointer;
+
+      background: #0f0;
+
+      color: #000;
+
+    }
+
+     .status {
+  margin-bottom: 10px;
+  padding: 6px;
+  border-radius: 8px;
+  font-weight: bold;
+  font-size: 1rem;
+}
+
+.online {
+  background: #0f0;
+  color: #000;
+}
+
+.offline {
+  background: #f00;
+  color: #fff;
+}
+
+#goOnlineBtn {
+  background: #0f0;
+  color: #000;
+}
+
+#goOfflineBtn {
+  background: #f00;
+  color: #fff;
+}
+
+#map {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+
+
+#mapLoading {
+  color: #0f0;
+  font-size: 1rem;
+  margin-top: 8px;
+}
+/* ROL TANLASH DIZAYNI BOSHLANDI */
+#roleSelect {
+  text-align: center;
+}
+
+#roleSelect button {
+  margin: 8px 0;
+  font-size: 1.1rem;
+}
+/*MODAL OYNASI DIZAYNI BOSHLANDI*/
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: none;          /* 🔴 DEFAULT YOPIQ */
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+}
+
+
+.modal-box {
+  background: #000;
+  border: 2px solid #0f0;
+  border-radius: 16px;
+  padding: 20px;
+  width: 90%;
+  max-width: 320px;
+  text-align: center;
+  box-shadow: 0 0 25px #0f0;
+}
+
+.modal-box h3 {
+  margin-bottom: 15px;
+}
+
+.modal-box button {
+  margin-top: 15px;
+  background: #0f0;
+  color: #000;
+  border-radius: 10px;
+}
+
+/* BOX YASHIRILGAN HOLAT */
+.box.hidden {
+  display: none;
+}
+
+/* 3 mm MINI TUGMA */
+#miniHandle {
+  position: absolute;          /* 🔥 APP ICHIDA */
+  bottom: 8px;
+  right: 8px;
+  width: 18px;                 /* ~3 mm */
+  height: 18px;
+  border-radius: 50%;
+  background: #0f0;
+  color: #000;
+  font-size: 12px;
+  display: none;               /* default yopiq */
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 50;
+  box-shadow: 0 0 10px #0f0;
+}
+
+/* 🔄 LOADER */
+.loader {
+  width: 32px;
+  height: 32px;
+  border: 4px solid #0f0;
+  border-top: 4px solid transparent;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 15px auto;
+  display: none;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* tugma yuklanayotganda */
+button.loading {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* ==================== O‘TKAZMA MODAL ==================== */
+#transferModal input {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0;
+  border-radius: 10px;
+  border: 1px solid #0f0;
+  background: #111;
+  color: #0f0;
+  font-size: 1.1rem;
+  box-sizing: border-box;
+}
+/* ==================== YO‘LOVCHI SAFAR HOLATLARI ==================== */
+.trip-state { padding: 8px 4px; }
+
+.trip-info-row {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 8px; margin: 12px 0 8px 0; padding: 12px 10px;
+  border: 2px solid #0f0; border-radius: 12px; background: #000;
+  font-size: 1.05rem; color: #0f0; font-weight: bold; flex-wrap: nowrap;
+}
+.trip-info-row span { white-space: nowrap; }
+/* ==================== BIRIKTIRILGAN HAYDOVCHI KARTOCHKASI ==================== */
+.driver-info-card {
+  margin: 12px 0 8px 0;
+  padding: 12px 10px;
+  border: 2px solid #0f0;
+  border-radius: 12px;
+  background: #000;
+  color: #0f0;
+  text-align: center;
+}
+.driver-info-name {
+  font-size: 1.15rem;
+  font-weight: bold;
+  word-break: break-word;
+}
+</style>
+
+<script src="https://api-maps.yandex.ru/2.1/?apikey=d4f5509b-184b-4353-a9aa-45655cba59d9&lang=uz_UZ"></script>
+<link rel="icon" href="data:,">
+
+
+</head>
+
+<body>
+
+
+
+
+<div class="app">
+
+<div id="map"></div>
+  
+    <div class="box">
+    
+   
+  
+ <div id="roleSelect">
+     <h3>Kim sifatida kirasiz?</h3>
+
+      <button onclick="setRole('driver')">🚕 Haydovchi</button>
+      <button onclick="setRole('passenger')">🧍 Yo‘lovchi</button>
+     <!-- <button onclick="setRole('admin')">🛠 Admin</button>izox qilish orqali korinmas qildik -->
+ </div>
+
+<!-- AUTH (LOGIN / REGISTER) -->
+<div id="authUI" style="display:none">
+  <h3 id="authTitle">Hisobga kirish</h3>
+  
+  <input id="phone" type="tel" value="+998" 
+         style="width:100%;padding:10px;margin:6px 0;border-radius:8px;">
+  
+  <!-- Parol + ko‘z belgisi -->
+<div style="position: relative; width: 100%; margin: 6px 0;">
+  <input id="password" type="password" placeholder="🔒 Parol" 
+         style="width:100%; padding:10px 42px 10px 10px; border-radius:8px; box-sizing:border-box;">
+  <span id="togglePassword" onclick="togglePasswordVisibility('password', 'togglePassword')"
+        style="position:absolute; right:12px; top:50%; transform:translateY(-50%);
+               cursor:pointer; font-size:1.25rem; user-select:none; color:#0f0;">
+    👁️
+  </span>
+</div>
+  
+  <!-- Faqat yo‘lovchi uchun -->
+  <input id="referrerId" type="number" 
+         placeholder="👤 Taklif qilgan ID (ixtiyoriy)" 
+         style="width:100%;padding:10px;margin:6px 0;border-radius:8px; display:none;">
+  <input id="name" type="text" 
+         placeholder="👤 Ism (ixtiyoriy)" 
+         style="width:100%;padding:10px;margin:6px 0;border-radius:8px;">	 
+  
+  <button onclick="login()">🔑 Kirish</button>
+  
+  <!-- Faqat yo‘lovchi uchun -->
+  <button id="registerBtn" onclick="register()" style="display:none">
+    📝 Ro‘yxatdan o‘tish
+  </button>
+
+  <!-- 🔥 YANGI: Faqat haydovchi uchun ko‘rinadi -->
+  <div id="driverCallAdmin" style="display:none; margin-top:18px;">
+    <p style="font-size:1.05rem; color:#0f0; margin-bottom:10px;">
+      Ro‘yxatdan o‘tish uchun adminga qo‘ng‘iroq qiling
+    </p>
+    <button onclick="callAdmin()" style="background:#0f0; color:#000;">
+      📞 Adminga qo‘ng‘iroq
+    </button>
+  </div>
+
+  <div id="authLoader" class="loader"></div>
+  <button class="backBtn" onclick="backToRoles()">⬅ Orqaga</button>
+  <p id="passengerAuthHint" 
+style="display:none; font-size:0.95rem; color:#0f0; margin-top:18px; line-height:1.45;
+ text-align:left; padding:0 4px;">
+  Agar ro‘yxatdan o‘tmagan bo‘lsangiz, <b>haqiqiy telefon raqam</b> (haydovchilar bog‘lanadi) va 
+  <b>parol</b> (tavsiya: kamida 8 belgi, harf + son) yozing va <b>Ro‘yxatdan o‘tish</b> 
+  tugmasini bosing. Parolni eslab qoling.
+</p>
+</div>
+
+ <!-- XAYDOVCHI INTERFEYSI BOSHLANDI -->
+
+           <div id="driverUI" style="display:none">
+                        
+                <div id="netStatus" class="status offline">🔴 Offline</div>
+
+                <button type="button" id="walletDisplayDriver" class="wallet-btn" onclick="loadWallet()">
+                  💰 Xamyon: <span id="driverBalance">0</span> so‘m
+                  <span class="refresh-icon" title="Yangilash">🔄</span>
+                </button>
+				<button type="button" class="transfer-btn" onclick="openTransferModal()">
+                💸 O‘tkazma
+                </button>
+
+                <div id="mapLoading">🗺 Xarita yuklanmoqda...</div>
+
+               
+
+                <div class="row">
+                <button id="goOnlineBtn" onclick="goOnline()">🟢 Linyaga chiqish</button>
+                <button id="goOfflineBtn" onclick="goOffline()" style="display:none">
+                🔴 Linyadan chiqish
+                </button>
+                </div>
+				 <div id="orderBox"
+     style="display:none;
+            margin-top:15px;
+            padding:12px;
+            border:2px solid #0f0;
+            border-radius:12px;
+            background:#000;
+            z-index:20;
+            position:relative;">
+  <!-- 🔥 YANGI: MARSHRUT MASOFASI -->
+ 
+ <div id="orderSummaryRow"
+     style="display:flex; justify-content:space-between; align-items:center;
+            gap:8px; margin:12px 0 16px 0; padding:0 4px;
+            font-size:1.15rem; color:#0f0; font-weight:bold; flex-wrap:nowrap;">
+  <span style="white-space:nowrap;"><span id="pickupDistance">0.00</span> km</span>
+  <span class="price" style="font-size:1.9rem; margin:0; flex-shrink:0;"><span id="price">3000</span></span>
+  <span style="white-space:nowrap;"><span id="pickupETA">0</span> daq</span>
+ </div>
+
+  <!-- SAFAR MA'LUMOTLARI -->
+  <div id="tripPanel" style="display:none">
+    <div class="row">⏱ Vaqt: <span id="time">00:00</span></div>
+    <div class="row">📏 Masofa: <span id="distance">0.00</span> km</div>
+	<button id="arrivedBtn" onclick="arrivedAtPickup()">✅ Yetib keldim</button>
+    <button id="tripBtn" onclick="toggleTrip()" style="display:none">▶ Start</button>
+	<button onclick="openNavigator()">🧭 Navigator</button>
+	<button onclick="callPassenger()">📞 Tel</button>
+    <button onclick="endTrip()">🏁 Safarni yakunlash</button>
+	<button id="cancelOrderBtn" onclick="cancelOrder()" style="background:#f00;">❌ Bekor qilish</button>
+  </div>
+
+  <!-- FAQAT BUYURTMA QABUL QILISH -->
+  <button id="acceptBtn" onclick="acceptOrder()">qabul qilish</button>
+
+                     
+
+                 </div>
+
+
+               
+
+<!-- SAFAR YAKUNI MODAL -->
+<div id="endTripModal" class="modal" style="display:none">
+  <div class="modal-box">
+    <h3>🏁 Safar yakunlandi</h3>
+
+    <p>⏱ Vaqt: <span id="mTime"></span></p>
+    <p>📏 Masofa: <span id="mDistance"></span> km</p>
+    <p>💰 Narx: <span id="mPrice"></span> so‘m</p>
+	 <!-- 🔥 YANGI QATORLAR -->
+    <p>📊 Komissiya (12%): <span id="mCommission">0</span> so'm</p>
+    <p>💳 Sizga: <span id="mNetIncome">0</span> so'm</p>
+
+    <button onclick="closeEndTripModal()">Yopish</button>
+  </div>
+</div>
+
+<button onclick="hideBox()">⬇ Yashirish</button>
+
+<button class="backBtn" onclick="goBack()">⬅ Orqaga</button>
+
+            </div>
+            <!-- XAYDOVCHI INTERFEYSI  TUGADI -->
+
+
+<!-- yoiOVCHI INTERFEYSI  boshlandi -->
+
+<div id="passengerUI" style="display:none">
+  <h3>🧍 Yo‘lovchi paneli</h3>
+             <button type="button" id="walletDisplayPassenger" class="wallet-btn" onclick="loadWallet()">
+               💰 Xamyon: <span id="passengerBalance">0</span> so‘m
+               <span class="refresh-icon" title="Yangilash">🔄</span>
+             </button> 
+			 <button type="button" class="transfer-btn" onclick="openTransferModal()">
+             💸 O‘tkazma
+             </button>
+  <div class="row">📍 Sizning joylashuvingiz</div>
+  <div id="pMap" style="height:300px;border-radius:12px;"></div>
+
+  <hr style="margin:15px 0;border-color:#0f0">
+  
+ <button id="orderBtn" onclick="orderTaxi()">🚕 Buyurtma berish</button>
+<button id="cancelOrderBtnPassenger" onclick="cancelOrderByPassenger()" 
+ style="display:none; background:#f00; color:#fff;">❌ Bekor qilish</button>
+
+  <div id="tripInfo">
+
+  <!-- 0. Boshlang'ich holat -->
+  <div id="tripStateIdle" class="trip-state">
+    <p>🚕 Safar kutilmoqda...</p>
+  </div>
+<!-- 1. Haydovchi javobi kutilmoqda -->
+<div id="tripStateWaiting" class="trip-state" style="display:none">
+  <p>⏳ Haydovchi javobi kutilmoqda...</p>
+</div>
+
+<!-- 2. Haydovchi qabul qildi -->
+<div id="tripStateAccepted" class="trip-state" style="display:none">
+  <p style="margin-bottom:8px;">🚕 Haydovchi qabul qildi, kelyapti...</p>
+</div>
+
+<!-- 🔥 YANGI: UMUMIY INFO-ROW — waiting VA accepted da ko'rinadi -->
+<div id="tripInfoRowShared" class="trip-info-row" style="display:none">
+  <span>📏 <span id="pPickupDistance">—</span> km</span>
+  <span>💰 <span id="pStartPrice">3000</span></span>
+  <span>⏱ <span id="pPickupETA">—</span> daq</span>
+</div>
+  <!-- 3. Haydovchi yetib keldi -->
+  <div id="tripStateArrived" class="trip-state" style="display:none">
+    <p>✅ Haydovchi yetib keldi</p>
+    <p id="pFreeWaitText" style="margin:10px 0 6px 0; font-size:1.15rem; font-weight:bold;">⏱ Bepul kutish: 02:00</p>
+  </div>
+
+  <!-- 4. Safar davom etmoqda / pauzada / pulli kutish -->
+  <div id="tripStateRunning" class="trip-state" style="display:none">
+    <p id="pTripStatus" style="margin-bottom:12px; font-weight:bold;">🚕 Safar davom etmoqda</p>
+    <p>⏱ <span id="pTripTime">00:00</span></p>
+    <p>📏 <span id="pTripDistance">0.00</span> km</p>
+    <p>💰 <span id="pTripPrice">3000</span> so‘m</p>
+  </div>
+
+  <!-- 5. Safar yakunlandi -->
+  <div id="tripStateFinished" class="trip-state" style="display:none">
+    <p>🏁 Safar yakunlandi</p>
+  </div>
+
+  <!-- 6. Bekor qilindi -->
+  <div id="tripStateCancelled" class="trip-state" style="display:none">
+    <p>❌ Buyurtma bekor qilindi</p>
+  </div>
+  <!-- 🔍 Haydovchi qabul qilmadi, boshqasi izlanmoqda -->
+<div id="tripStateSearching" class="trip-state" style="display:none">
+  <p>🔍 Qabul qilmadi boshqasi izlanmoqda...</p>
+</div>
+  <!-- 7. Xato (haydovchi yo'q va h.k.) -->
+  <div id="tripStateError" class="trip-state" style="display:none">
+    <p id="pErrorMessage" style="color:#f55;"></p>
+  </div>
+<!-- 🔥 YANGI: Biriktirilgan haydovchi kartochkasi (Accepted / Arrived / Running da ko'rinadi) -->
+<div id="driverInfoCard" class="driver-info-card" style="display:none">
+  <div class="driver-info-name">🚕 Haydovchi: <span id="pDriverName">—</span></div>
+  <button type="button" id="pDriverCallBtn" onclick="callAssignedDriver()">
+    📞 <span id="pDriverPhone">—</span>
+  </button>
+</div>
+</div>
+  
+  <button class="backBtn" onclick="goBack()">⬅ Orqaga</button>
+  
+ 
+
+</div>
+
+<!-- yoiOVCHI INTERFEYSI  tugadi -->
+
+                        
+
+                         <div id="adminUI" style="display:none">
+                         <h3>🛠 Admin paneli</h3>
+                         <p>Haydovchilar va buyurtmalar</p>
+						 // adminUI div ichiga qo‘shiladigan HTML
+                       <button type="button" id="walletDisplayAdmin" class="wallet-btn" onclick="loadWallet()">
+                          💰 Admin Xamyoni: <span id="adminBalance">0</span> so‘m
+                          <span class="refresh-icon" title="Yangilash">🔄</span>
+                       </button>
+					   <button type="button" class="transfer-btn" onclick="openTransferModal()">
+                        💸 O‘tkazma
+                       </button>
+						  <!-- 🔥 YANGI: Haydovchi qo‘shish -->
+  <div style="margin-top:20px; padding:15px; border:2px solid #0f0; border-radius:12px;">
+    <h4>🚕 Yangi haydovchi qo‘shish</h4>
+    <input id="adminDriverPhone" type="tel" value="+998" 
+           style="width:100%;padding:10px;margin:6px 0;border-radius:8px;" placeholder="Telefon">
+    	   <!-- Parol + ko‘z belgisi (admin) -->
+<div style="position: relative; width: 100%; margin: 6px 0;">
+  <input id="adminDriverPassword" type="password" placeholder="🔒 Parol" 
+         style="width:100%; padding:10px 42px 10px 10px; border-radius:8px; box-sizing:border-box;">
+  <span id="toggleAdminPassword" onclick="togglePasswordVisibility('adminDriverPassword', 'toggleAdminPassword')"
+        style="position:absolute; right:12px; top:50%; transform:translateY(-50%);
+               cursor:pointer; font-size:1.25rem; user-select:none; color:#0f0;">
+    👁️
+  </span>
+</div>
+    <input id="adminDriverReferrer" type="number" 
+           style="width:100%;padding:10px;margin:6px 0;border-radius:8px;" placeholder="👤 Taklif qilgan ID (ixtiyoriy)">
+	<input id="adminDriverName" type="text" 
+       placeholder="👤 Ism (ixtiyoriy)" 
+       style="width:100%;padding:10px;margin:6px 0;border-radius:8px;">	   
+    <button onclick="adminRegisterDriver()">➕ Haydovchini ro‘yxatga olish</button>
+  </div>
+						 <button class="backBtn" onclick="goBack()">⬅ Orqaga</button>
+
+                         </div>
+
+
+
+
+  
+
+ 
+
+  
+
+    </div>
+	<div id="miniHandle" onclick="restoreBox()">⬆</div>
+<!-- ==================== O‘TKAZMA MODAL ==================== -->
+<div id="transferModal" class="modal">
+  <div class="modal-box">
+    <h3>💸 Pul o‘tkazish</h3>
+
+   <input id="transferToId" type="tel" inputmode="numeric" 
+       placeholder="👤 Qabul qiluvchi ID (9 raqam)">
+	   <div id="transferUserInfo"></div>
+	   <div id="transferLoader" class="loader" style="margin:6px auto;"></div>
+    <input id="transferAmount" type="number" placeholder="💰 Summa (so‘m)" min="1">
+
+    <button onclick="doTransfer()" style="background:#0f0;color:#000;">
+      ✅ O‘tkazish
+    </button>
+    <button onclick="closeTransferModal()" style="background:#333;color:#0f0;margin-top:8px;">
+      ❌ Bekor qilish
+    </button>
+  </div>
+</div>
+
+ </div>
+
+<script>
+ // 📌 Telefon va kompyuter uchun IP ni aniqlash
+const API_URL =
+  location.hostname === "localhost"
+    ? "http://localhost:3000"
+    : "https://oli-mtaxi-backend.onrender.com";
+
+  let routeDrawn = false;
+
+  let useManualLocation = false;
+
+  let tripActive = false;
+  let currentTripStatus = "running";   // ← SHU YERGA QO‘SHING
+
+  let wakeLock = null;
+  
+  let passengerMapWatcher = null;
+  
+  let locationLocked = false; // 🔓 boshida ochiq
+ 
+  let userId = null;
+  
+  let previousDriverId = null;
+  let assignedDriverPhone = null;   // 🔥 YANGI: biriktirilgan haydovchi telefoni (tel: uchun)
+  let currentOrder = null;
+  
+  let arrivedToPickup = false;   // 🔥 Yetib keldim bosilganidan keyin true bo‘ladi
+  
+  let autoStartTimeout = null;   // 🔥 Yetib keldimdan keyin 2 daqiqalik avto-start
+  
+  let autoStartCountdownInterval = null; // 🔥 Start tugmasidagi qolgan vaqt (01:59, 01:58...)
+  
+  let autoStartRemainingSec = 0;         // 🔥 qolgan soniyalar
+
+  async function enableWakeLock() {
+
+    try {
+
+      wakeLock = await navigator.wakeLock.request('screen');
+
+      console.log("Ekran o‘chmaydi");
+
+    } catch (err) {
+
+      console.log("WakeLock xato:", err);
+
+    }
+
+  }
+  // ==================== PULLI KUTISH (faqat vaqt) ====================
+function startPaidWaiting() {
+  if (interval) return; // allaqachon ishlayotgan bo‘lsa qayta ishga tushirmaymiz
+  currentTripStatus = "waiting_paid";   // ← SHU YERGA QO‘SHING
+  // Backendga xabar (ixtiyoriy, lekin tavsiya qilinadi)
+  fetch(API_URL + "/api/trip/start", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      driverId: userId,
+      status: "waiting_paid",   // yoki "started" qoldirsangiz ham bo‘ladi
+      time: document.getElementById("time").innerText,
+      distance: totalDistance.toFixed(2),
+      price: document.getElementById("price").innerText
+    })
+  }).catch(err => console.log("Paid waiting xato:", err));
+
+  // Faqat vaqtni ishga tushiramiz
+  interval = setInterval(() => {
+    seconds++;
+    calculate();          // narx oshadi
+    syncTrip();           // backendga yuboradi
+  }, 1000);
+
+  // Tugma matnini o‘zgartiramiz (ixtiyoriy, lekin foydali)
+  const btn = document.getElementById("tripBtn");
+  if (btn) {
+    btn.innerText = "▶ Start (pulli kutish)";
+    btn.style.background = "#0f0";
+    btn.style.color = "#000";
+  }
+
+  console.log("⏱ 2 daqiqa o‘tdi → Pulli kutish boshlandi");
+}
+
+function toggleTrip() {
+  // Avto-start timerlarini bekor qilish
+  if (autoStartTimeout) {
+    clearTimeout(autoStartTimeout);
+    autoStartTimeout = null;
+  }
+  if (autoStartCountdownInterval) {
+    clearInterval(autoStartCountdownInterval);
+    autoStartCountdownInterval = null;
+  }
+  autoStartRemainingSec = 0;
+
+  if (!tripActive) {
+    // START
+    tripActive = true;
+    currentTripStatus = "running";   // ← Muhim: statusni darhol o‘zgartiramiz
+ // 🔥 YANGI: Start bosilgach haydovchida "Bekor qilish" yashiriladi
+    const driverCancelBtn = document.getElementById("cancelOrderBtn");
+    if (driverCancelBtn) driverCancelBtn.style.display = "none";
+    // Agar interval allaqachon ishlayotgan bo‘lsa (pulli kutishdan),
+    // faqat statusni yangilab, backendga xabar beramiz
+    if (interval) {
+      // Mavjud intervalni saqlab qolamiz, faqat statusni yangilaymiz
+      const minutes = Math.floor(seconds / 60);
+      const sec = seconds % 60;
+      const currentTime = `${String(minutes).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+      
+      fetch(API_URL + "/api/trip/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          driverId: userId,
+          status: "running",
+          time: currentTime,
+          distance: totalDistance.toFixed(2),
+          price: document.getElementById("price").innerText
+        })
+      }).catch(err => console.log("Start xato:", err));
+    } else {
+      startTrip();   // Oddiy start (interval yo‘q bo‘lsa)
+    }
+
+    const btn = document.getElementById("tripBtn");
+    if (btn) {
+      btn.innerText = "⏸ Pauza";
+      btn.style.background = "#f00";
+      btn.style.color = "#fff";
+    }
+  } else {
+    // Pauza
+    tripActive = false;
+    stopTrip();
+ // Backendga pauza statusini yuborish
+  fetch(API_URL + "/api/trip/update", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      driverId: userId,
+      status: "paused",          // ← yangi status
+      time: document.getElementById("time").innerText,
+      distance: totalDistance.toFixed(2),
+      price: document.getElementById("price").innerText
+    })
+  }).catch(err => console.log("Pauza xato:", err));
+    const btn = document.getElementById("tripBtn");
+    if (btn) {
+      btn.innerText = "▶ Start";
+      btn.style.background = "#0f0";
+      btn.style.color = "#000";
+    }
+  }
+}
+function arrivedAtPickup() {
+  if (!currentOrder) {
+    alert("Buyurtma ma'lumoti topilmadi");
+    return;
+  }
+  arrivedToPickup = true;   // 🔥 HISOBLASHNI TO‘XTATISH
+// Darhol 120 soniyani yuboramiz
+if (currentOrder && currentOrder.id) {
+  fetch(API_URL + "/api/order/pickup-info", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      orderId: currentOrder.id,
+      freeWaitRemaining: 120
+    })
+  }).catch(() => {});
+}
+  // Yetib keldim tugmasini yashirish, Start tugmasini ko‘rsatish
+  const arrivedBtn = document.getElementById("arrivedBtn");
+  const tripBtn = document.getElementById("tripBtn");
+
+  if (arrivedBtn) arrivedBtn.style.display = "none";
+  if (tripBtn) tripBtn.style.display = "block";
+
+  // Backendga xabar yuborish (ixtiyoriy, keyinroq ishlatish uchun)
+  fetch(API_URL + "/api/order/arrived", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      driverId: userId,
+      orderId: currentOrder.id
+    })
+  }).catch(err => console.log("Arrived xato:", err));
+  console.log("✅ Haydovchi manzilga yetib keldi — masofa/ETA yangilanish to‘xtatildi");
+
+  // 🔥 Eski timerlarni tozalash
+  if (autoStartTimeout) {
+    clearTimeout(autoStartTimeout);
+    autoStartTimeout = null;
+  }
+  if (autoStartCountdownInterval) {
+    clearInterval(autoStartCountdownInterval);
+    autoStartCountdownInterval = null;
+  }
+
+  // 🔥 2 DAQIQA (120 soniya) COUNTDOWN + AVTO START
+  autoStartRemainingSec = 120; // 02:00
+
+  // Darhol tugmada ko‘rsatish
+  function formatCountdown(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  if (tripBtn) {
+    tripBtn.innerText = `▶ Start (${formatCountdown(autoStartRemainingSec)})`;
+  }
+
+// Har soniyada kamaytirish
+autoStartCountdownInterval = setInterval(() => {
+  autoStartRemainingSec--;
+
+  // 🔥 HAR SONIYADA BACKENDGA YUBORISH
+  if (currentOrder && currentOrder.id) {
+    fetch(API_URL + "/api/order/pickup-info", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderId: currentOrder.id,
+        freeWaitRemaining: Math.max(0, autoStartRemainingSec)
+      })
+    }).catch(() => {});
+  }
+
+  if (autoStartRemainingSec <= 0) {
+    // Vaqt tugadi → pulli kutish boshlanadi
+    clearInterval(autoStartCountdownInterval);
+    autoStartCountdownInterval = null;
+    autoStartRemainingSec = 0;
+
+    // oxirgi qiymatni ham yuboramiz
+    if (currentOrder && currentOrder.id) {
+      fetch(API_URL + "/api/order/pickup-info", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: currentOrder.id,
+          freeWaitRemaining: 0
+        })
+      }).catch(() => {});
+    }
+
+    if (!tripActive && !interval) {
+      startPaidWaiting();
+    }
+    return;
+  }
+
+  // Tugma matnini yangilash
+  const btn = document.getElementById("tripBtn");
+  if (btn && !tripActive) {
+    btn.innerText = `▶ Start (${formatCountdown(autoStartRemainingSec)})`;
+  }
+}, 1000);
+}
+function disableWakeLock() {
+
+    if (wakeLock) {
+
+      wakeLock.release();
+
+      wakeLock = null;
+
+    }
+
+  }
+
+  let seconds = 0;
+
+  let interval = null;
+
+  let watchId = null;
+
+  let lastPosition = null;
+
+  let totalDistance = 0;
+
+  let startPrice = 3000;   // 🔥 endi o‘zgaruvchan
+
+  const pricePerMinute = 300;
+
+  const pricePerKm = 3000;
+
+ function startTrip() {
+  if (interval) return;
+  currentTripStatus = "running";   // ← SHU YERGA QO‘SHING
+  // Joriy holatni hisoblab yuboramiz (birinchi marta ham, resume ham)
+  const minutes = Math.floor(seconds / 60);
+  const sec = seconds % 60;
+  const currentTime = `${String(minutes).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+  const currentDistance = totalDistance.toFixed(2);
+  const currentPrice = document.getElementById("price").innerText;
+  fetch(API_URL + "/api/trip/start", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      driverId: userId,
+      status: "running",
+      time: currentTime,
+      distance: currentDistance,
+      price: currentPrice
+    })
+  });
+  interval = setInterval(() => {
+    seconds++;
+    calculate();
+    syncTrip(); // 🔥 LIVE YUBORISH
+  }, 1000);
+}
+function stopTrip() {
+  clearInterval(interval);
+  interval = null;
+  currentTripStatus = "paused";     // yaxshiroq variant
+}
+// Faqat safar hisoblagichini tozalaydi (koordinata saqlanadi)
+function resetTripData() {
+  stopTrip();
+  seconds = 0;
+  totalDistance = 0;
+  
+  // timerlarni tozalash
+  if (autoStartTimeout) {
+    clearTimeout(autoStartTimeout);
+    autoStartTimeout = null;
+  }
+  if (autoStartCountdownInterval) {
+    clearInterval(autoStartCountdownInterval);
+    autoStartCountdownInterval = null;
+  }
+  autoStartRemainingSec = 0;
+  currentTripStatus = "running";   // ← SHU YERGA QO‘SHING
+  arrivedToPickup = false;
+  tripActive = false;
+
+  // UI ni yangilash
+  const timeEl = document.getElementById("time");
+  const distanceEl = document.getElementById("distance");
+  const priceEl = document.getElementById("price");
+
+  if (timeEl) timeEl.innerText = "00:00";
+  if (distanceEl) distanceEl.innerText = "0.00";
+  if (priceEl) priceEl.innerText = startPrice;   // yoki 3000
+}
+// To‘liq reset (faqat endTrip / goOffline da ishlatiladi)
+function reset() {
+  resetTripData();
+  lastPosition = null;   // faqat shu yerda qoldiramiz
+}
+  function onPosition(position) {
+
+    const { latitude, longitude } = position.coords;
+
+    if (lastPosition) {
+
+      const d = haversine(
+
+        lastPosition.lat,
+
+        lastPosition.lng,
+
+        latitude,
+
+        longitude
+
+      );
+
+      // juda kichik siljishni hisoblamaymizZ (GPS shovqin)
+
+      if (d > 0.005 && tripActive) { // 5 metr  && tripActive DEGANI START AKTIVMI 
+
+        totalDistance += d;
+
+        document.getElementById("distance").innerText =
+
+          totalDistance.toFixed(2);
+
+        calculate();
+
+      }
+
+    }
+
+    lastPosition = { lat: latitude, lng: longitude };
+
+if (!yMap) {
+  initMap(latitude, longitude);
+} else if (driverPlacemark) {
+  driverPlacemark.geometry.setCoordinates([latitude, longitude]);
+  yMap.setCenter([latitude, longitude], 16, { duration: 300 });
+}
+
+fetch(API_URL + "/api/driver/location", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+  driverId: userId,
+  lat: latitude,
+  lng: longitude
+})
+});
+
+
+  } //funksiya tugashdi
+
+  function onError(err) {
+
+    console.log("GPS xato:", err.message);
+
+  }
+
+  function calculate() {
+
+    let minutes = Math.floor(seconds / 60);
+
+    let sec = seconds % 60;
+
+    let timePrice = (seconds / 60) * pricePerMinute;
+
+    let distancePrice = totalDistance * pricePerKm;
+
+    let total = startPrice + timePrice + distancePrice;
+
+    document.getElementById("time").innerText =
+
+      `${String(minutes).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+
+    document.getElementById("price").innerText =
+
+      Math.floor(total);
+
+  }
+
+  // Haversine formulasi (km)
+
+   function haversine(lat1, lon1, lat2, lon2) {
+
+    const R = 6371;
+
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+
+    const a =
+
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+
+      Math.cos(lat1 * Math.PI / 180) *
+
+      Math.cos(lat2 * Math.PI / 180) *
+
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+  }
+  
+  function calcPickupETA(distanceKm) {
+  if (!distanceKm || distanceKm <= 0) return 0;
+  const meters = distanceKm * 1000;
+  // Har 500 m ga yaxlitlash (1 m → 500 m, 501 m → 1000 m ...)
+  const roundedMeters = Math.ceil(meters / 500) * 500;
+  // Har 500 m = 1 daqiqa
+  return roundedMeters / 500;
+}
+
+function updateNetworkStatus() {
+  const statusEl = document.getElementById("netStatus");
+
+  if (navigator.onLine) {
+    statusEl.innerText = "🟢 Online";
+    statusEl.className = "status online";
+  } else {
+    statusEl.innerText = "🔴 Offline";
+    statusEl.className = "status offline";
+  }
+}
+
+// dastur ochilganda
+updateNetworkStatus();
+
+// internet o‘zgarganda
+window.addEventListener("online", updateNetworkStatus);
+window.addEventListener("offline", updateNetworkStatus);
+
+let isOnline = false;
+
+function enableTracking() {
+  if (!navigator.geolocation) {
+    alert("GPS qo‘llab-quvvatlanmaydi");
+    return;
+  }
+
+  watchId = navigator.geolocation.watchPosition(
+    onPosition,
+    onError,
+    {
+      enableHighAccuracy: true,
+      maximumAge: 1000,
+      timeout: 5000
+    }
+  );
+}//Funksiya tugadi
+
+function goOnline() {
+  if (!userId) { 
+    alert("Avval tizimga kiring!"); 
+    return; 
+  }
+  if (!navigator.onLine) {
+    alert("Internet yo‘q. Linyaga chiqib bo‘lmaydi.");
+    return;
+  }
+  
+  // 🔥 Backendga so‘rov (balans tekshiriladi)
+  fetch(API_URL + "/api/driver/online", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ driverId: userId })
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (!data.success) {
+      // Manfiy balans yoki boshqa xato
+      alert("🚫 " + (data.error || "Linyaga chiqib bo‘lmadi"));
+      return;
+    }
+    
+    // Muvaffaqiyatli
+    isOnline = true;
+    document.getElementById("goOnlineBtn").style.display = "none";
+    document.getElementById("goOfflineBtn").style.display = "block";
+    enableWakeLock();
+    enableTracking();
+    watchOrdersForDriver();
+    console.log("Haydovchi LINYAGA CHIQDI");
+  })
+  .catch(err => {
+    console.error("Online status xato:", err);
+    alert("Server bilan bog‘lanib bo‘lmadi");
+  });
+}
+
+function goOffline() {
+  // 🔥 YANGI — XAVFSIZLIK TEKSHIRUVI
+  if (tripActive) {
+    const confirmExit = confirm(
+      "⚠️ DIQQAT!\n\n" +
+      "Safar hozir davom etmoqda!\n\n" +
+      "Linyadan chiqsangiz:\n" +
+      "• GPS kuzatuv to‘xtaydi\n" +
+      "• Vaqt va masofa hisoblash to‘xtaydi\n" +
+      "• Yo‘lovchi safar uzilgan deb o‘ylashi mumkin\n\n" +
+      "Davom ettirib, linyadan chiqmoqchimisiz?"
+    );
+
+    if (!confirmExit) {
+      return; // ❌ Foydalanuvchi "Bekor qilish" bosdi → hech narsa o‘zgarmaydi
+    }
+    // Agar "OK" bossa — pastdagi kod ishlaydi
+  }
+  
+   // 🔥 xaritani tozalash 
+  if (route && yMap) {
+    yMap.geoObjects.remove(route);
+    route = null;
+  }
+  routeDrawn = false;
+
+  // ====================== ASOSIY KOD (eski kod) ======================
+  isOnline = false;
+  if (autoStartTimeout) {
+  clearTimeout(autoStartTimeout);
+  autoStartTimeout = null;
+}
+  if (autoStartCountdownInterval) {
+    clearInterval(autoStartCountdownInterval);
+    autoStartCountdownInterval = null;
+  }
+  autoStartRemainingSec = 0;
+  document.getElementById("goOnlineBtn").style.display = "block";
+  document.getElementById("goOfflineBtn").style.display = "none";
+
+  // 🔥 LINYADAN CHIQISH — BAND QILISH (oldingi javobdan)
+  fetch(API_URL + "/api/driver/offline", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ driverId: userId })
+  }).catch(err => console.error("Offline status xato:", err));
+
+  stopTrip();           // hisoblash to‘xtaydi
+  disableWakeLock();
+
+  if (watchId !== null) {
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+  }
+
+  if (orderWatcher) {
+    clearInterval(orderWatcher);
+    orderWatcher = null;
+  }
+
+  document.getElementById("orderBox").style.display = "none";
+  console.log("Haydovchi LINYADAN CHIQDI");
+}
+
+
+let yMap;
+let driverPlacemark;
+let route = null;
+
+function initMap(lat, lng) {
+  ymaps.ready(() => {
+    yMap = new ymaps.Map("map", {
+      center: [lat, lng],
+      zoom: 16,
+      controls: []
+    });
+
+    driverPlacemark = new ymaps.Placemark(
+      [lat, lng],
+      { balloonContent: "🚕 Siz shu yerdasiz" },
+      { preset: "islands#greenDotIcon" }
+    );
+
+    yMap.geoObjects.add(driverPlacemark);
+  });
+document.getElementById("mapLoading")?.remove();
+
+setTimeout(() => {
+  yMap.container.fitToViewport();
+}, 300);
+
+}
+
+let role = null;
+
+function setRole(selectedRole) {
+  role = selectedRole;
+  document.getElementById("roleSelect").style.display = "none";
+  document.getElementById("authUI").style.display = "block";
+  
+  document.getElementById("authTitle").innerText =
+    role === "driver" ? "🚕 Haydovchi kirishi" :
+    role === "passenger" ? "🧍 Yo‘lovchi kirishi" :
+    "🛠 Admin kirishi";
+
+  // 🔥 YANGI: faqat yo‘lovchiga register + referrer ko‘rsatamiz
+  const referrerInput = document.getElementById("referrerId");
+  const registerBtn = document.getElementById("registerBtn");
+  const driverCallAdmin = document.getElementById("driverCallAdmin");
+  
+  if (role === "passenger") {
+    referrerInput.style.display = "block";
+    registerBtn.style.display = "block";
+	driverCallAdmin.style.display = "none";
+	document.getElementById("passengerAuthHint").style.display = "block";   // ← YANGI
+  }
+  else if (role === "driver") {
+    referrerInput.style.display = "none";
+    registerBtn.style.display   = "none";
+    driverCallAdmin.style.display = "block";   // 🔥 faqat haydovchiga
+	document.getElementById("passengerAuthHint").style.display = "none";    // ← YANGI
+  } 
+  else {
+    // admin 
+    referrerInput.style.display = "none";
+    registerBtn.style.display = "none";
+    driverCallAdmin.style.display = "none";
+	 document.getElementById("passengerAuthHint").style.display = "none";    // ← YANGI
+  }
+  console.log("Rol tanlandi:", role);
+}
+
+
+ function endTrip() {
+  if (!tripActive) {
+    alert("Safar hali boshlanmagan");
+    return;
+  }
+// 🔥 Darhol countdown ni to‘xtatamiz
+  if (autoStartCountdownInterval) {
+    clearInterval(autoStartCountdownInterval);
+    autoStartCountdownInterval = null;
+  }
+  if (autoStartTimeout) {
+    clearTimeout(autoStartTimeout);
+    autoStartTimeout = null;
+  }
+  autoStartRemainingSec = 0;
+  tripActive = false;
+  stopTrip();
+   // ========== SAQLAB OLISH ==========
+  const savedPassengerId = currentOrder?.passengerId;   // ← shu yerda
+ // ========== DARHOL TOZALASH ==========
+  currentOrder = null;
+ routeDrawn = false;
+  // 2. Xaritadagi marshrutni o'chirish
+  if (route && yMap) {
+    yMap.geoObjects.remove(route);
+    route = null;
+  }
+    if (orderWatcher) {
+    clearInterval(orderWatcher);
+    orderWatcher = null;
+  }
+  // ✅ Safarni backend ga yuboramiz
+fetch(API_URL + "/api/trip", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    role: role,
+    driverId: userId,                          // ← MUHIM O‘ZGARISH!
+	 passengerId: savedPassengerId,          // ← shu yerda ishlatiladi
+    time: document.getElementById("time").innerText,
+    distance: totalDistance.toFixed(2),
+    price: document.getElementById("price").innerText
+  })
+})
+  .then(res => res.json())
+  .then(data => {
+    console.log("Backend javobi:", data);
+	
+	 // 🔥 YANGI: Komissiya haqida xabar ko'rsatish
+    if (data.commission) {
+      const commissionMsg = 
+        `✅ Safar yakunlandi!\n\n` +
+        `💰 Jami: ${data.roundedPrice} so'm\n` +
+        `📊 Komissiya (12%): ${data.commission} so'm\n` +
+        `💳 Sizga: ${data.roundedPrice - data.commission} so'm`;
+      
+      // Modalga qo'shimcha ma'lumot qo'shish
+      document.getElementById("mCommission").innerText = data.commission;
+      document.getElementById("mNetIncome").innerText = data.roundedPrice - data.commission;
+    }
+	
+	 // 🔥 YANGI: Narxni 100 ga yaxlitlab ko'rsatish
+  if (data.roundedPrice) {
+    document.getElementById("price").innerText = data.roundedPrice;
+    document.getElementById("mPrice").innerText = data.roundedPrice;
+  }
+   // 🔥 MANFIY BALANS TEKSHIRUVI
+    if (data.balanceWentNegative) {
+      alert(
+        `🚫 DIQQAT!\n\n` +
+        `Safar yakunlandi, lekin balansingiz manfiy bo‘lib qoldi:\n` +
+        `${data.finalBalance} so‘m\n\n` +
+        `Siz avtomatik ravishda linyadan chiqarildingiz.\n` +
+        `Linyaga chiqish uchun avval xamyoningizni to‘ldiring.`
+      );
+      
+      // Avtomatik offline qilish
+      goOffline();
+    }
+   arrivedToPickup = false;
+   reset();
+   loadWallet();   // ←balans yangilash
+  })
+  .catch(err => {
+    console.error("Xato backendga yuborishda:", err);
+  });
+
+  // UI elementlarini yangilash
+  const btn = document.getElementById("tripBtn");
+  if (btn) {
+    btn.innerText = "▶ Start";
+    btn.style.background = "#0f0";
+    btn.style.color = "#000";
+  }
+   const tripBtn = document.getElementById("tripBtn");
+   const arrivedBtn = document.getElementById("arrivedBtn");
+ if (tripBtn) {
+  tripBtn.style.display = "none";
+}
+ if (arrivedBtn) {
+  arrivedBtn.style.display = "block";
+}
+  document.getElementById("tripPanel").style.display = "none";
+  document.getElementById("orderBox").style.display = "none";
+  
+  const acceptBtn = document.getElementById("acceptBtn");
+  if (acceptBtn) {
+    acceptBtn.style.display = "block";
+  }
+  watchOrdersForDriver(); 
+  openEndTripModal();
+  document.getElementById("orderBox").style.display = "none";
+  document.getElementById("tripPanel").style.display = "none";
+  document.getElementById("acceptBtn").style.display = "block";
+}
+async function cancelOrder() {
+  if (!currentOrder) {
+    alert("Buyurtma topilmadi");
+    return;
+  }
+
+  const confirmCancel = confirm(
+    "⚠️ DIQQAT!\n\n" +
+    "Buyurtmani bekor qilmoqchimisiz?\n\n" +
+    "• Yo‘lovchi xabar oladi\n" +
+    "• Siz yana linyaga qaytasiz\n" +
+    "• Marshrut tozalanadi"
+  );
+
+  if (!confirmCancel) return;
+
+  try {
+    const res = await fetch(API_URL + "/api/order/cancel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId: currentOrder.id })
+    });
+
+    const data = await res.json();
+
+    if (!data.success) {
+      alert("Bekor qilish amalga oshmadi");
+      return;
+    }
+
+    // UI tozalash
+    document.getElementById("orderBox").style.display = "none";
+    document.getElementById("tripPanel").style.display = "none";
+    document.getElementById("acceptBtn").style.display = "block";
+
+    // Marshrutni o‘chirish
+    if (route && yMap) {
+      yMap.geoObjects.remove(route);
+      route = null;
+    }
+    routeDrawn = false;
+
+    // Timer va holatlarni tozalash
+    if (autoStartTimeout) {
+      clearTimeout(autoStartTimeout);
+      autoStartTimeout = null;
+    }
+    if (autoStartCountdownInterval) {
+      clearInterval(autoStartCountdownInterval);
+      autoStartCountdownInterval = null;
+    }
+    autoStartRemainingSec = 0;
+    arrivedToPickup = false;
+    tripActive = false;
+    stopTrip();
+    reset();
+
+    // Order watcher ni qayta ishga tushirish
+    if (orderWatcher) {
+      clearInterval(orderWatcher);
+      orderWatcher = null;
+    }
+    watchOrdersForDriver();
+
+    currentOrder = null;
+    alert("✅ Buyurtma bekor qilindi");
+  } catch (err) {
+    console.error("Cancel xato:", err);
+    alert("Server bilan bog‘lanib bo‘lmadi");
+  }
+  // Tugmalarni dastlabki holatga qaytarish
+  const arrivedBtn = document.getElementById("arrivedBtn");
+  const tripBtn = document.getElementById("tripBtn");
+
+  if (arrivedBtn) arrivedBtn.style.display = "block";
+  if (tripBtn) tripBtn.style.display = "none";
+}
+
+
+//MODAL OYNASI OCHISH Funksiya BOSHLANDI
+function openEndTripModal() {
+  const finalTime = document.getElementById("time").innerText;
+  const finalDistance = totalDistance.toFixed(2);
+  const finalPrice = document.getElementById("price").innerText;
+
+  document.getElementById("mTime").innerText = finalTime;
+  document.getElementById("mDistance").innerText = finalDistance;
+  document.getElementById("mPrice").innerText = finalPrice;
+  document.getElementById("endTripModal").style.display = "flex";
+}
+
+//MODAL OYNASI Yopish Funksiya BOSHLANDI
+ function closeEndTripModal() {
+  document.getElementById("endTripModal").style.display = "none";
+}
+
+function goBack() {
+  document.getElementById("driverUI").style.display = "none";
+  document.getElementById("passengerUI").style.display = "none";
+  document.getElementById("adminUI").style.display = "none";
+
+  document.getElementById("roleSelect").style.display = "block";
+  document.getElementById("endTripModal").style.display = "none";
+
+  // 🔥 YO‘LOVCHI TOZALASH
+  if (tripWatchInterval) {
+    clearInterval(tripWatchInterval);
+    tripWatchInterval = null;
+  }
+   showTripState("Idle");   // ← YANGI
+  tripWatcherStarted = false;
+
+  console.log("Orqaga qaytildi (clean)");
+}
+
+async function login() {
+  const phone = document.getElementById("phone").value.trim();
+  const password = document.getElementById("password").value;
+  
+  showAuthLoader();
+  
+  try {
+    const res = await fetch(API_URL + "/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone, password })
+    });
+
+    const data = await res.json();
+
+    if (!data.success) {
+      alert(data.error);
+      hideAuthLoader();
+      return;
+    }
+if (data.success) {
+  userId = data.user.id;   // 🔥 MUHIM
+  role = data.user.role;
+   // 🔥 MANFIY BALANS OGOHLANTIRISHI
+      if (data.warning) {
+        alert(data.warning);
+      }
+  openRoleUI();
+}
+   
+  } catch (e) {
+    alert("Server bilan bog‘lanib bo‘lmadi");
+  }
+
+  hideAuthLoader();
+}
+
+async function register() {
+  if (!role) {
+    alert("Avval rol tanlang");
+    return;
+  }
+  const phone = document.getElementById("phone").value.trim();
+  const password = document.getElementById("password").value;
+  const name = document.getElementById("name").value.trim() || null;   // ← YANGI
+
+   // 🔥 YANGI: Referrer ID ni olish
+  const referrerIdInput = document.getElementById("referrerId");
+  const referrerId = referrerIdInput.value.trim() 
+    ? parseInt(referrerIdInput.value.trim()) 
+    : null;  // Agar boʻsh boʻlsa null boʻladi
+  
+  showAuthLoader();
+  
+  try {
+    const res = await fetch(API_URL + "/api/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone, password, role, referrerId, name })  // ← name qo‘shildi
+    });
+
+    const data = await res.json();
+
+    if (!data.success) {
+      alert(data.error);
+      hideAuthLoader();
+      return;
+    }
+if (data.success) {
+  userId = data.user.id;   // 🔥 MUHIM
+  role = data.user.role;
+   // 🔥 YANGI: Referrer bo'lsa xabar berish
+      if (data.referrer) {
+        alert(`✅ Ro‘yxatdan o‘tildi!\n👤 Sizni ${data.referrer.phone} taklif qildi`);
+      } else {
+        alert("Ro‘yxatdan o‘tildi!");
+      }
+        openRoleUI();
+}
+    
+  } catch (e) {
+    alert("Server xatosi");
+  }
+
+  hideAuthLoader();
+}
+
+function openRoleUI() {
+  document.getElementById("authUI").style.display = "none";
+
+  if (role === "driver") {
+    document.getElementById("driverUI").style.display = "block";
+	watchOrdersForDriver(); // 🔥 DARROV BUYURTMA TEKSHIRADI
+	loadWallet();           // ← qo‘shing
+  }
+if (role === "passenger") {
+  document.getElementById("passengerUI").style.display = "block";
+  showTripState("Idle");   // ← YANGI: boshlang'ich holat
+  locatePassenger();
+  loadWallet();
+}
+  if (role === "admin") {
+    document.getElementById("adminUI").style.display = "block";
+	 loadWallet();  // <-- SHU QATORNI QO‘SHING
+  }
+}
+
+
+
+function backToRoles() {
+  document.getElementById("authUI").style.display = "none";
+  document.getElementById("roleSelect").style.display = "block";
+}
+
+let pMap;
+let passengerPlacemark;
+
+function initPassengerMap(lat, lng) {
+  ymaps.ready(() => {
+    pMap = new ymaps.Map("pMap", {
+      center: [lat, lng],
+      zoom: 16,
+      controls: []
+    });
+
+    passengerPlacemark = new ymaps.Placemark(
+      [lat, lng],
+      { balloonContent: "📍 Siz shu yerdasiz" },
+      {
+        preset: "islands#blueDotIcon",
+        draggable: false
+      }
+    );
+
+    pMap.geoObjects.add(passengerPlacemark);
+
+    // 🔥 XARITA SURILSA — MARKAZ YANGILANADI
+   pMap.events.add("actionend", () => {
+  if (locationLocked) return; // 🔒 buyurtmadan keyin ishlamaydi
+
+  const center = pMap.getCenter();
+
+  passengerPlacemark.geometry.setCoordinates(center);
+
+  window.manualPassengerLocation = {
+    lat: center[0],
+    lng: center[1]
+  };
+
+  useManualLocation = true;
+});
+  });
+}
+
+
+function locatePassenger() {
+  if (useManualLocation) {
+    console.log("📌 Qo‘lda tanlangan joy ishlatilmoqda");
+    return;
+  }
+
+  if (pMap) return;
+
+  navigator.geolocation.getCurrentPosition(pos => {
+    const { latitude, longitude } = pos.coords;
+    initPassengerMap(latitude, longitude);
+  });
+}
+
+ async function orderTaxi() {
+  let lat, lng;
+
+  if (useManualLocation && window.manualPassengerLocation) {
+    lat = window.manualPassengerLocation.lat;
+    lng = window.manualPassengerLocation.lng;
+  } else {
+    const pos = await new Promise((resolve, reject) =>
+      navigator.geolocation.getCurrentPosition(resolve, reject)
+    );
+    lat = pos.coords.latitude;
+    lng = pos.coords.longitude;
+  }
+
+  const res = await fetch(API_URL + "/api/order", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      lat, lng,
+      createdAt: Date.now(),
+      passengerId: userId
+    })
+  });
+
+  const data = await res.json();
+
+  // 🔥 YANGI: XATO HOLATINI KO'RSATISH
+ if (!data.success) {
+  showTripState("Error");
+  document.getElementById("pErrorMessage").innerText =
+    "❌ " + (data.error || "Hozircha bo'sh haydovchi yo'q");
+  return;
+}
+  locationLocked = true;
+  window.passengerOrderLocation = { lat, lng };   // ← SHU QATOR
+  clearPickupInfo();   // 🔥 YANGI
+  showTripState("Waiting");
+  window.currentOrderId = data.orderId;
+  // 🔥 Buyurtma berish tugmasini yashirish, bekor qilishni ko‘rsatish
+  const orderBtn = document.getElementById("orderBtn");
+  const cancelBtn = document.getElementById("cancelOrderBtnPassenger");
+  if (orderBtn) orderBtn.style.display = "none";
+  if (cancelBtn) cancelBtn.style.display = "block";
+  watchCurrentTrip();
+  watchDriverOnPassengerMap();
+}
+// ==================== YO‘LOVCHI BUYURTMANI BEKOR QILISH ====================
+async function cancelOrderByPassenger() {
+  if (!window.currentOrderId) {
+    alert("Faol buyurtma topilmadi");
+    return;
+  }
+
+  const confirmCancel = confirm(
+    "⚠️ DIQQAT!\n\n" +
+    "Buyurtmani bekor qilmoqchimisiz?\n\n" +
+    "• Haydovchiga xabar boradi\n" +
+    "• Yangi buyurtma berishingiz mumkin"
+  );
+
+  if (!confirmCancel) return;
+
+  try {
+    const res = await fetch(API_URL + "/api/order/cancel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId: window.currentOrderId })
+    });
+
+    const data = await res.json();
+
+    if (!data.success) {
+      alert("Bekor qilish amalga oshmadi");
+      return;
+    }
+
+    // UI ni tozalash
+   showTripState("Cancelled");
+    // Tugmalarni asliga qaytarish
+    const orderBtn = document.getElementById("orderBtn");
+    const cancelBtn = document.getElementById("cancelOrderBtnPassenger");
+    if (orderBtn) orderBtn.style.display = "block";
+    if (cancelBtn) cancelBtn.style.display = "none";
+
+    // Xarita va kuzatuvni tozalash
+    clearPassengerMap();
+
+    if (tripWatchInterval) {
+      clearInterval(tripWatchInterval);
+      tripWatchInterval = null;
+    }
+
+    window.currentOrderId = null;
+    alert("✅ Buyurtma bekor qilindi");
+  } catch (err) {
+    console.error("Cancel xato:", err);
+    alert("Server bilan bog‘lanib bo‘lmadi");
+  }
+}
+let orderWatcher = null;
+let previousWasWaiting = false; // 🔥 YANGI o‘zgaruvchi
+ function watchOrdersForDriver() {
+  if (orderWatcher) return;
+  orderWatcher = setInterval(async () => {
+    const res = await fetch(API_URL + "/api/order/driver/" + userId);
+    const order = await res.json();
+    
+    const box = document.getElementById("orderBox");
+    const acceptBtn = document.getElementById("acceptBtn");
+    const tripPanel = document.getElementById("tripPanel");
+
+if (!order) {
+  box.style.display = "none";
+  acceptBtn.classList.remove("countdown");
+  acceptBtn.style.animation = "";
+
+  if (acceptBtn) {
+    acceptBtn.innerText = "qabul qilish";
+    acceptBtn.classList.remove("countdown");
+    acceptBtn.style.animation = "";
+    acceptBtn.style.display = "block";   // ← qo‘shing
+  }
+
+  // Marshrutni tozalash
+  if (route && yMap) {
+    yMap.geoObjects.remove(route);
+    route = null;
+  }
+  routeDrawn = false;
+
+  document.getElementById("pickupDistance").innerText = "0.00";
+  document.getElementById("pickupETA").innerText = "0";
+
+  // ========== YANGI: TO‘LIQ HOLATNI BOSHLANG‘ICHGA QAYTARISH ==========
+  // (yo‘lovchi bekor qilganda ham, timeoutda ham ishlaydi)
+  if (autoStartTimeout) {
+    clearTimeout(autoStartTimeout);
+    autoStartTimeout = null;
+  }
+  if (autoStartCountdownInterval) {
+    clearInterval(autoStartCountdownInterval);
+    autoStartCountdownInterval = null;
+  }
+  autoStartRemainingSec = 0;
+
+  arrivedToPickup = false;
+  tripActive = false;
+  stopTrip();
+  resetTripData();                     // time/distance/price ni 0 ga qaytaradi
+  // Tugmalarni dastlabki holatga
+  const arrivedBtn = document.getElementById("arrivedBtn");
+  const tripBtn = document.getElementById("tripBtn");
+  if (arrivedBtn) arrivedBtn.style.display = "block";
+  if (tripBtn) tripBtn.style.display = "none";
+   
+  const tripPanel = document.getElementById("tripPanel");
+  if (tripPanel) tripPanel.style.display = "none";
+  currentOrder = null;
+  // 🔥 Timeout vs yo‘lovchi bekor qilish farqi (oldingi mantiq saqlanadi)
+  if (previousWasWaiting) {
+    fetch(API_URL + "/api/driver/location/" + userId)
+      .then(res => res.json())
+      .then(driver => {
+        if (driver && driver.busy === true) {
+          // Timeout → majburan offline
+          isOnline = false;
+          document.getElementById("goOnlineBtn").style.display = "block";
+          document.getElementById("goOfflineBtn").style.display = "none";
+
+          stopTrip();
+          disableWakeLock();
+          if (watchId !== null) {
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+          }
+          if (orderWatcher) {
+            clearInterval(orderWatcher);
+            orderWatcher = null;
+          }
+          console.log("⏰ Timeout: Haydovchi avto OFFLINE qilindi");
+        } else {
+          console.log("Yo‘lovchi bekor qildi → haydovchi linyada qoldi");
+        }
+      })
+      .catch(err => console.log("Busy holatini tekshirishda xato:", err));
+
+    previousWasWaiting = false;
+  }
+
+  return;
+}
+	
+	currentOrder = order;
+	
+	 // waiting bo‘lsa flagni o‘rnatamiz
+    if (order.status === "waiting") {
+      previousWasWaiting = true;
+    } else {
+      previousWasWaiting = false;
+    }
+
+    box.style.display = "block";
+      
+// 🔥 Faqat "accepted" va hali "Yetib keldim" bosilmagan bo‘lsa yangilanadi
+if (lastPosition && order && order.status === "accepted" && !arrivedToPickup) {
+  const currentDist = haversine(
+    lastPosition.lat,
+    lastPosition.lng,
+    order.lat,
+    order.lng
+  );
+  
+  const eta = calcPickupETA(currentDist);
+  
+  document.getElementById("pickupDistance").innerText = currentDist.toFixed(2);
+  const etaEl = document.getElementById("pickupETA");
+  if (etaEl) etaEl.innerText = eta;
+
+  // 🔥 YANGI: Backendga ham yuboramiz (har 4-6 soniyada, spam qilmaslik uchun)
+  if (!window.lastPickupInfoSent || Date.now() - window.lastPickupInfoSent > 4000) {
+    window.lastPickupInfoSent = Date.now();
+    
+    fetch(API_URL + "/api/order/pickup-info", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderId: order.id,
+        distance: currentDist.toFixed(2),
+        eta: eta
+        // startPrice ni qayta yubormaymiz
+      })
+    }).catch(() => {});
+  }
+}
+
+    if (order.status === "waiting") {
+      acceptBtn.style.display = "block";
+      tripPanel.style.display = "none";
+
+      const now = Date.now();
+      const elapsed = now - (order.createdAt || now);
+      const remainingSec = Math.max(0, 15 - Math.floor(elapsed / 1000));
+	  
+	   // 🔥 Qolgan vaqtni tugma matnida ko‘rsatish
+        acceptBtn.innerText = remainingSec > 0
+        ? `qabul qilish (${remainingSec})`
+        : "qabul qilish (0)";
+
+      if (!acceptBtn.dataset.orderId || acceptBtn.dataset.orderId !== String(order.id)) {
+        acceptBtn.dataset.orderId = order.id;
+        acceptBtn.style.animation = "none";
+        void acceptBtn.offsetWidth;
+        acceptBtn.style.animation = `acceptCountdown ${remainingSec}s linear forwards`;
+        acceptBtn.classList.add("countdown");
+      }
+    } 
+    else if (order.status === "accepted") {
+      acceptBtn.style.display = "none";
+      acceptBtn.classList.remove("countdown");
+      acceptBtn.style.animation = "";
+      tripPanel.style.display = "block";
+	  acceptBtn.innerText = "qabul qilish";
+    }
+	
+    // Marshrut chizish (eski kod saqlangan)
+    if (lastPosition && !routeDrawn) {
+      drawRoute(lastPosition.lat, lastPosition.lng, order.lat, order.lng);
+    }
+  }, 2000);
+}
+function syncTrip() {
+  fetch(API_URL + "/api/trip/update", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+	  driverId: userId,           // ← MUHIM qo‘shildi
+      status: currentTripStatus,   // ← "running" o‘rniga shuni yozing
+      time: document.getElementById("time").innerText,
+      distance: totalDistance.toFixed(2),
+      price: document.getElementById("price").innerText
+    })
+  });
+}
+
+ async function acceptOrder() {
+  arrivedToPickup = false;   // yangi buyurtma uchun
+ // 🔥 YANGI: Buyurtma qabul qilishdan oldin narxni tozalash
+  document.getElementById("price").innerText = startPrice;   // 🔥 o‘zgaruvchan narx
+  document.getElementById("time").innerText = "00:00";
+  document.getElementById("distance").innerText = "0.00";
+    // 🔥 YANGI: yangi buyurtma uchun "Bekor qilish" qaytadan ko‘rinadi
+  const driverCancelBtn = document.getElementById("cancelOrderBtn");
+  if (driverCancelBtn) driverCancelBtn.style.display = "";   // "" = asl holatiga qaytadi
+  const res = await fetch(API_URL + "/api/order/accept", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ driverId: userId })
+  });
+
+  const data = await res.json();
+  if (data.success) {
+    console.log("✅ Buyurtma qabul qilindi, interval panelni ochadi.");
+  }
+}
+
+
+function hideBox() {
+  document.querySelector(".box").classList.add("hidden");
+  document.getElementById("miniHandle").style.display = "flex";
+
+  // xarita buzilmasin
+  setTimeout(() => {
+    if (yMap) yMap.container.fitToViewport();
+  }, 200);
+}
+
+function restoreBox() {
+  document.querySelector(".box").classList.remove("hidden");
+  document.getElementById("miniHandle").style.display = "none";
+
+  setTimeout(() => {
+    if (yMap) yMap.container.fitToViewport();
+  }, 200);
+}
+
+  function drawRoute(driverLat, driverLng, passengerLat, passengerLng) {
+  if (!yMap) return;
+
+  // eski yo‘lni o‘chirish
+  if (route) {
+    yMap.geoObjects.remove(route);
+    route = null;
+  }
+
+  ymaps.route([
+    [driverLat, driverLng],
+    [passengerLat, passengerLng]
+  ]).then(r => {
+
+    route = r;
+
+    route.getPaths().options.set({
+      strokeColor: "#0f0",
+      strokeWidth: 4
+    });
+
+    yMap.geoObjects.add(route);
+    routeDrawn = true;
+
+    // 🔥 YANGI: Yandex marshrut masofasidan boshlang‘ich narxni hisoblash
+    const path = r.getPaths().get(0);
+    if (path) {
+      const lengthMeters = path.getLength();           // metrda
+      const lengthKm = lengthMeters / 1000;
+      
+      // UI da masofani ko‘rsatish
+      const distEl = document.getElementById("pickupDistance");
+      if (distEl) distEl.innerText = lengthKm.toFixed(2);
+	  
+	  // 🔥 Taxminiy yetib borish vaqti
+      const etaEl = document.getElementById("pickupETA");
+      if (etaEl) etaEl.innerText = calcPickupETA(lengthKm);
+      
+      // 🔥 Boshlang‘ich narx hisoblash
+      // 2 km gacha → 3000 so‘m
+      // 2 km dan ortiq har 500 m uchun +1000 so‘m
+      let extra = 0;
+      if (lengthKm > 2) {
+        extra = Math.ceil((lengthKm - 2) / 0.5) * 1000;
+      }
+      startPrice = 3000 + extra;
+
+      // Narxni darhol UI da yangilash
+      const priceEl = document.getElementById("price");
+      if (priceEl) priceEl.innerText = startPrice;
+
+      console.log(`🛣 Marshrut: ${lengthKm.toFixed(2)} km → Boshlang‘ich narx: ${startPrice} so‘m`);
+	   if (currentOrder && currentOrder.id) {
+    fetch(API_URL + "/api/order/pickup-info", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderId: currentOrder.id,
+        distance: lengthKm.toFixed(2),
+        eta: calcPickupETA(lengthKm),
+        startPrice: startPrice
+      })
+      }).catch(err => console.log("pickup-info yuborishda xato:", err));
+      }
+    }
+
+  }).catch(err => {
+    console.log("Route xato:", err);
+  });
+}
+
+let driverMarker = null;
+let lastPickupDriverId = null;
+let passengerRoute = null;
+
+ async function watchDriverOnPassengerMap() {
+  if (passengerMapWatcher) return;
+  passengerMapWatcher = setInterval(async () => {
+    try {
+      const orderRes = await fetch(API_URL + "/api/order/passenger/" + window.currentOrderId);
+      const order = await orderRes.json();
+
+     // 🔥 BEKOR QILINGAN / YAKUNLANGAN / ORDER YO‘Q → xaritani tozalash va kuzatuvni to‘xtatish
+if (!order || !order.id || order.status === "finished" || order.status === "cancelled") {
+  clearPassengerMap();
+  return;
+}
+// 🔥 YANGI: haydovchi o‘zgardi yoki yo‘qoldi → eski qiymatlarni tozalash
+if (String(order.driverId || "") !== String(lastPickupDriverId || "")) {
+  lastPickupDriverId = order.driverId;
+  clearPickupInfo();
+}
+if (!order.driverId) {
+  if (driverMarker && pMap) {
+    pMap.geoObjects.remove(driverMarker);
+    driverMarker = null;
+  }
+  if (passengerRoute && pMap) {
+    pMap.geoObjects.remove(passengerRoute);
+    passengerRoute = null;
+  }
+  // locationLocked va manual joylashuvni saqlab qolamiz!
+  return;
+}
+      // 🔥 YANGI: waiting va accepted holatlarida masofa/narx/ETA ni ko'rsatish
+      if (order.status === "waiting" || order.status === "accepted") {
+        if (order.pickupDistance != null) {
+          document.getElementById("pPickupDistance").innerText = order.pickupDistance;
+        }
+        if (order.pickupETA != null) {
+          document.getElementById("pPickupETA").innerText = order.pickupETA;
+        }
+        if (order.startPrice != null) {
+          document.getElementById("pStartPrice").innerText = order.startPrice;
+        }
+      }
+	  // 🔥 Haydovchi ismi va telefonini yangilash
+if (order.status === "accepted" || order.status === "arrived") {
+  setAssignedDriverInfo(order);
+}
+	  // 🔥 YANGI: Haydovchi o‘zgardi (reassign) — eski marshrutni o‘chiramiz
+     if (String(order.driverId || "") !== String(previousDriverId || "")) {
+  if (passengerRoute && typeof pMap !== 'undefined') {
+    pMap.geoObjects.remove(passengerRoute);
+    passengerRoute = null;
+  }
+  previousDriverId = order.driverId;
+  console.log("🔄 Haydovchi o‘zgardi, marshrut yangilanmoqda");
+}
+      // 2. Haydovchi joylashuvini olish
+      const res = await fetch(API_URL + "/api/driver/location/" + order.driverId);
+      const driver = await res.json();
+     
+      if (!driver || !pMap) return;
+
+      const driverCoords = [driver.lat, driver.lng];
+
+      // 3. Marker yangilash
+      if (!driverMarker) {
+        driverMarker = new ymaps.Placemark(
+          driverCoords,
+          { balloonContent: "🚕 Haydovchi yo'lda" },
+          { preset: "islands#redTaxiIcon" }
+        );
+        pMap.geoObjects.add(driverMarker);
+      } else {
+        driverMarker.geometry.setCoordinates(driverCoords);
+      }
+
+      // 4. Marshrut (agar hali chizilmagan bo‘lsa)
+      if (!passengerRoute && window.manualPassengerLocation) {
+        passengerRoute = new ymaps.multiRouter.MultiRoute(
+          {
+            referencePoints: [
+              driverCoords,
+              [window.manualPassengerLocation.lat, window.manualPassengerLocation.lng]
+            ]
+          },
+          {
+            routeActiveStrokeWidth: 5,
+            routeActiveStrokeColor: "#00ff00"
+          }
+        );
+        pMap.geoObjects.add(passengerRoute);
+      }
+    } catch (error) {
+      console.error("Kuzatuvda xatolik:", error);
+    }
+  }, 2000);
+}
+// 🔥 YANGI: ism/telefonni tozalash va kartochkani yashirish
+function clearDriverInfo() {
+  assignedDriverPhone = null;
+
+  const nameEl  = document.getElementById("pDriverName");
+  const phoneEl = document.getElementById("pDriverPhone");
+  if (nameEl)  nameEl.innerText  = "—";
+  if (phoneEl) phoneEl.innerText = "—";
+
+  const card = document.getElementById("driverInfoCard");
+  if (card) card.style.display = "none";
+}
+
+// 🔥 YANGI: buyurtmadagi ism/telefonni kartochkaga yozish
+function setAssignedDriverInfo(order) {
+  if (!order) return;
+
+  assignedDriverPhone = order.driverPhone || null;
+
+  const nameEl  = document.getElementById("pDriverName");
+  const phoneEl = document.getElementById("pDriverPhone");
+  if (nameEl)  nameEl.innerText  = order.driverName  || "Ism kiritilmagan";
+  if (phoneEl) phoneEl.innerText = order.driverPhone || "—";
+}
+
+// 🔥 YANGI: tugma bosilganda telefon ilovasi raqam yozilgan holda ochiladi
+function callAssignedDriver() {
+  if (!assignedDriverPhone) {
+    alert("❌ Haydovchi raqami topilmadi.");
+    return;
+  }
+  const phone = String(assignedDriverPhone).replace(/[^\d+]/g, "");  // faqat raqam va +
+  window.location.href = `tel:${phone}`;
+}
+
+// KENGAYTIRILDI: endi haydovchi ma'lumotini ham tozalaydi
+function clearPickupInfo() {
+  ["pPickupDistance", "pPickupETA", "pStartPrice"].forEach(id => {
+    document.getElementById(id).innerText = "—";
+  });
+  clearDriverInfo();   // 🔥 YANGI
+}
+ function clearPassengerMap() {
+  clearPickupInfo();   // 🔥 YANGI
+  // 🛑 Kuzatuvni to‘xtatish
+  if (passengerMapWatcher) {
+    clearInterval(passengerMapWatcher);
+    passengerMapWatcher = null;
+  }
+
+  // 🛣 Marshrutni o'chirish
+  if (passengerRoute && typeof pMap !== 'undefined') {
+    pMap.geoObjects.remove(passengerRoute);
+    passengerRoute = null;
+  }
+
+  // 🚕 Haydovchi markerini o'chirish
+  if (driverMarker && typeof pMap !== 'undefined') {
+    pMap.geoObjects.remove(driverMarker);
+    driverMarker = null;
+  }
+
+  // 🔄 GPS ga qaytish
+  locationLocked = false; // 🔓 Yana joy tanlash mumkin
+  useManualLocation = false;
+  window.manualPassengerLocation = null;
+  window.passengerOrderLocation = null;
+
+  // 🔥 GPS koordinatasiga o'tish
+  if (typeof movePassengerToGPS === 'function') {
+    movePassengerToGPS();
+  }
+// 🔥 Tugmalarni asliga qaytarish
+  const orderBtn = document.getElementById("orderBtn");
+  const cancelBtn = document.getElementById("cancelOrderBtnPassenger");
+  if (orderBtn) orderBtn.style.display = "block";
+  if (cancelBtn) cancelBtn.style.display = "none";
+  console.log("🧹 Safar yakunlandi → GPS qayta ishga tushdi");
+  passengerMapWatcher = null;
+  driverMarker = null;
+  passengerRoute = null;
+}
+
+
+
+ function movePassengerToGPS() {
+  if (!navigator.geolocation || !pMap || !passengerPlacemark) return;
+
+  navigator.geolocation.getCurrentPosition(pos => {
+    const { latitude, longitude } = pos.coords;
+
+    const coords = [latitude, longitude];
+
+    // 📍 marker ko‘chadi
+    passengerPlacemark.geometry.setCoordinates(coords);
+
+    // 🗺 xarita markazlanadi
+    pMap.setCenter(coords, 16, { duration: 300 });
+
+    console.log("📍 Yo‘lovchi GPS joyiga qaytdi");
+  });
+}
+
+ function showAuthLoader() {
+  document.getElementById("authLoader").style.display = "block";
+  document.querySelectorAll("#authUI button").forEach(b => {
+    b.classList.add("loading");
+  });
+}
+
+ function hideAuthLoader() {
+  document.getElementById("authLoader").style.display = "none";
+  document.querySelectorAll("#authUI button").forEach(b => {
+    b.classList.remove("loading");
+  });
+}
+
+ function openNavigator() {
+  if (!currentOrder || !currentOrder.lat || !currentOrder.lng || currentOrder.status === "cancelled" || currentOrder.status === "finished") {
+    alert("Buyurtma koordinatalari hali mavjud emas yoki buyurtma bekor qilingan.\nIltimos, biroz kutib turing.");
+    return;
+  }
+
+  const lat = currentOrder.lat;
+  const lng = currentOrder.lng;
+
+  // Yandex Navigator deep link (eng ishonchli)
+  const deepLink = `yandexnavi://build_route?lat_to=${lat}&lon_to=${lng}`;
+
+  // Play Store havolasi (O‘zbekistonda ko‘pchilik Android)
+  const installUrl = "https://play.google.com/store/apps/details?id=ru.yandex.yandexnavi";
+
+  // 1.5 soniya ichida ilova ochilmasa → o‘rnatishni taklif qilamiz
+  const timeout = setTimeout(() => {
+    if (confirm("Yandex Navigator o‘rnatilmagan ko‘rinadi.\n\nAynan Yandex Navigator — eng ishonchli navigator.\n\nO‘rnatishni xohlaysizmi?")) {
+      window.open(installUrl, "_blank");
+    }
+  }, 1500);
+
+  // Ilovani ochishga harakat qilamiz
+  window.location.href = deepLink;
+
+  // Agar ilova ochilsa — sahifa blur bo‘ladi va timeout to‘xtaydi
+  window.addEventListener("blur", () => {
+    clearTimeout(timeout);
+  }, { once: true });
+}
+
+// ====================== FAQAT SAHIFA YUKLANISHI (AUTO LOGIN YO'Q) ======================
+window.addEventListener("load", () => {
+  // localStorage ni tozalash (eski sessiyalarni o'chirish)
+  localStorage.removeItem("userId");
+  localStorage.removeItem("role");
+  
+  // Barcha UI'larni yashirish
+  document.getElementById("driverUI").style.display = "none";
+  document.getElementById("passengerUI").style.display = "none";
+  document.getElementById("adminUI").style.display = "none";
+  document.getElementById("authUI").style.display = "none";
+  
+  // Faqat roleSelect ni ko'rsatish
+  document.getElementById("roleSelect").style.display = "block";
+  
+  // userId va role ni tozalash
+  userId = null;
+  role = null;
+  
+  console.log("🔄 Sahifa yangilandi - foydalanuvchi qaytadan kirishi kerak");
+});
+
+// ==================== YANGI FUNKSIYA ====================
+  function callPassenger() {
+ if (!currentOrder || !currentOrder.passengerPhone || currentOrder.status === "cancelled" || currentOrder.status === "finished") {
+    alert("❌ Yo‘lovchi raqami topilmadi yoki buyurtma bekor qilingan.");
+    return;
+  }
+
+  const phone = currentOrder.passengerPhone.replace(/[^\d+]/g, ''); // faqat raqam va + belgisi qoladi
+  const telLink = `tel:${phone}`;
+
+  console.log("📞 Qo‘ng‘iroq ochilmoqda:", telLink);
+  window.location.href = telLink;
+}
+// ==================== UMUMIY RAQAMLI INPUT SOZLASH ====================
+// mode: "phone" → +998 + 9 raqam
+// mode: "id"    → faqat 9 raqam (o‘tkazma ID)
+ function setupNumericInputById(inputId, mode = "phone") {
+  const input = document.getElementById(inputId);
+  if (!input || input.dataset.numericSetup === "1") return;
+  input.dataset.numericSetup = "1";
+
+  if (mode === "phone") {
+    // Dastlab +998 qo‘yish
+    if (!input.value || !input.value.startsWith('+998')) {
+      input.value = '+998';
+    }
+
+    input.addEventListener('input', function () {
+      let val = this.value;
+      if (!val.startsWith('+998')) {
+        val = '+998' + val.replace(/[^0-9]/g, '');
+      }
+      const digits = val.substring(4).replace(/[^0-9]/g, '');
+      this.value = '+998' + digits.substring(0, 9);
+    });
+
+    input.addEventListener('keydown', function (e) {
+      if ((e.key === 'Backspace' || e.key === 'Delete') && this.selectionStart <= 4) {
+        e.preventDefault();
+      }
+    });
+
+    input.addEventListener('focus', function () {
+      if (this.value === '+998' || this.selectionStart < 4) {
+        this.setSelectionRange(4, Math.max(4, this.selectionStart));
+      }
+    });
+
+    input.addEventListener('blur', function () {
+      const digits = this.value.substring(4).replace(/[^0-9]/g, '');
+      if (digits.length < 9) {
+        alert("❌ Telefon raqami to‘liq emas!\n\n+998 dan keyin aniq 9 ta raqam bo‘lishi shart.");
+        setTimeout(() => {
+          this.focus();
+          this.setSelectionRange(4, this.value.length);
+        }, 10);
+      }
+    });
+  } 
+ else if (mode === "id") {
+  let lastLookedId = null;
+
+  input.addEventListener("input", function () {
+    const digits = this.value.replace(/[^0-9]/g, "").substring(0, 9);
+    this.value = digits;
+
+    const infoEl = document.getElementById("transferUserInfo");
+    if (infoEl) infoEl.innerText = "";
+
+    const loaderEl = document.getElementById("transferLoader");
+    if (loaderEl) loaderEl.style.display = "none";
+
+    if (digits.length === 9) {
+      if (digits === lastLookedId) return;
+      lastLookedId = digits;
+      lookupTransferUser(digits, this);
+    } else {
+      lastLookedId = null;
+    }
+  });
+
+  input.addEventListener("focus", function () {
+    const digits = this.value.replace(/[^0-9]/g, "").substring(0, 9);
+    this.value = digits;
+    lastLookedId = null;
+
+    const infoEl = document.getElementById("transferUserInfo");
+    if (infoEl) infoEl.innerText = "";
+
+    const loaderEl = document.getElementById("transferLoader");
+    if (loaderEl) loaderEl.style.display = "none";
+
+    setTimeout(() => this.setSelectionRange(digits.length, digits.length), 0);
+  });
+
+  input.addEventListener("blur", function () {
+    const digits = this.value.replace(/[^0-9]/g, "").substring(0, 9);
+    if (digits.length > 0 && digits.length !== 9) {
+      alert("❌ Qabul qiluvchi ID aniq 9 ta raqamdan iborat bo‘lishi kerak!");
+      setTimeout(() => {
+        this.focus();
+        this.setSelectionRange(digits.length, digits.length);
+      }, 10);
+    } else if (digits.length === 9 && digits !== lastLookedId) {
+      lastLookedId = digits;
+      lookupTransferUser(digits, this);
+    }
+  });
+}
+}
+ async function lookupTransferUser(id, inputEl) {
+  const infoEl = document.getElementById("transferUserInfo");
+  const loaderEl = document.getElementById("transferLoader");
+  if (!infoEl || !loaderEl) return;
+
+  const currentDigits = (inputEl?.value || "").replace(/[^0-9]/g, "").substring(0, 9);
+  if (currentDigits !== id) return;
+
+  // Qidirish boshlandi → spinner chiqadi
+  infoEl.innerText = "";
+  loaderEl.style.display = "block";
+
+  try {
+    const res = await fetch(API_URL + "/api/user/" + id);
+    const data = await res.json();
+
+    const stillSame = (inputEl?.value || "").replace(/[^0-9]/g, "").substring(0, 9) === id;
+    if (!stillSame) return;
+
+    // Javob keldi → spinner yo‘qoladi
+    loaderEl.style.display = "none";
+
+    if (data.success) {
+      const displayName = data.name || data.phone || "Ismsiz";
+      infoEl.innerText = "✓ " + displayName;
+      infoEl.style.color = "#0f0";
+    } else {
+      infoEl.innerText = "✗ topilmadi, tekshirib qayta yozing";
+      infoEl.style.color = "#f55";
+    }
+  } catch (e) {
+    console.log("Foydalanuvchi izlash xato:", e);
+    const stillSame = (inputEl?.value || "").replace(/[^0-9]/g, "").substring(0, 9) === id;
+    if (stillSame) {
+      loaderEl.style.display = "none";
+      infoEl.innerText = "✗ topilmadi, tekshirib qayta yozing";
+      infoEl.style.color = "#f55";
+    }
+  }
+}
+function setupPhoneInput() {
+  setupNumericInputById('phone', 'phone');
+  setupNumericInputById('adminDriverPhone', 'phone');
+}
+
+function togglePasswordVisibility(inputId, iconId) {
+  const input = document.getElementById(inputId || "password");
+  const icon  = document.getElementById(iconId || "togglePassword");
+  if (!input || !icon) return;
+
+  if (input.type === "password") {
+    input.type = "text";
+    icon.innerText = "🙈";
+  } else {
+    input.type = "password";
+    icon.innerText = "👁️";
+  }
+}
+
+// Sahifa yuklanganda va rol tanlanganda ishga tushirish
+window.addEventListener('load', setupPhoneInput);
+
+// Role tanlash funksiyasini ham yangilaymiz (xavfsizlik uchun)
+const originalSetRole = window.setRole || function(){};
+window.setRole = function(selectedRole) {
+  originalSetRole(selectedRole);
+  setTimeout(setupPhoneInput, 100);
+};
+
+// ==================== XAMYON FUNKSIYALARI ====================
+ async function loadWallet() {
+  if (!userId) return;
+  
+   // Tugmalarni vaqtincha "yuklanmoqda" holatiga o‘tkazish
+  const btns = [
+    document.getElementById("walletDisplayDriver"),
+    document.getElementById("walletDisplayPassenger"),
+    document.getElementById("walletDisplayAdmin")
+  ].filter(Boolean);
+  btns.forEach(b => b.classList.add("loading"));
+  
+  try {
+    const res = await fetch(API_URL + "/api/wallet/" + userId);
+    const data = await res.json();
+    if (data.success) {
+      const bal = Math.floor(data.balance);
+      // Haydovchi yoki yo‘lovchi uchun mos elementni yangilash
+      if (document.getElementById("driverBalance")) {
+        document.getElementById("driverBalance").innerText = bal;
+      }
+      if (document.getElementById("passengerBalance")) {
+        document.getElementById("passengerBalance").innerText = bal;
+      }
+	  if (document.getElementById("adminBalance")) {
+        document.getElementById("adminBalance").innerText = bal;
+      } 
+    }
+  } catch (e) { console.log("Xamyon yuklanmadi"); }
+  finally {
+    btns.forEach(b => b.classList.remove("loading"));
+  }
+}
+async function adminRegisterDriver() {
+  const phone = document.getElementById("adminDriverPhone").value.trim();
+  const password = document.getElementById("adminDriverPassword").value;
+  const name = document.getElementById("adminDriverName").value.trim() || null;  // ← YANGI
+  const referrerIdInput = document.getElementById("adminDriverReferrer").value.trim();
+  const referrerId = referrerIdInput ? parseInt(referrerIdInput) : null;
+
+  if (!phone || !password) {
+    alert("Telefon va parol majburiy");
+    return;
+  }
+
+  try {
+    const res = await fetch(API_URL + "/api/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ 
+        phone, 
+        password, 
+        role: "driver",          // ← majburiy driver
+        referrerId, 
+		name          // ← qo‘shildi
+      })
+    });
+    const data = await res.json();
+    
+    if (!data.success) {
+      alert(data.error || "Xatolik");
+      return;
+    }
+    
+    alert(`✅ Haydovchi muvaffaqiyatli qo‘shildi!\nID: ${data.user.id}\nTelefon: ${phone}`);
+    
+    // Formani tozalash
+    document.getElementById("adminDriverPhone").value = "+998";
+    document.getElementById("adminDriverPassword").value = "";
+	document.getElementById("adminDriverName").value = "";          // ← shu yerda
+    document.getElementById("adminDriverReferrer").value = "";
+    
+  } catch (e) {
+    alert("Server xatosi");
+  }
+}
+ function openTransferModal() {
+  if (!userId) {
+    alert("Avval tizimga kiring!");
+    return;
+  }
+  document.getElementById("transferToId").value = "";
+  document.getElementById("transferAmount").value = "";
+
+  const infoEl = document.getElementById("transferUserInfo");
+  if (infoEl) infoEl.innerText = "";
+
+  const loaderEl = document.getElementById("transferLoader");
+  if (loaderEl) loaderEl.style.display = "none";
+
+  document.getElementById("transferModal").style.display = "flex";
+  setupNumericInputById('transferToId', 'id');
+}
+
+ function closeTransferModal() {
+  document.getElementById("transferModal").style.display = "none";
+}
+
+  async function doTransfer() {
+  // ID inputda "123456789 · Ism" ko‘rinishida bo‘lishi mumkin — faqat raqamlarni olamiz
+  const rawToId = document.getElementById("transferToId").value.trim();
+  const toId = rawToId.replace(/[^0-9]/g, '').substring(0, 9);
+  const amount = document.getElementById("transferAmount").value.trim();
+
+  if (!toId || !amount) {
+    alert("ID va summani kiriting");
+    return;
+  }
+  
+  const numAmount = parseInt(amount);
+  if (isNaN(numAmount) || numAmount <= 0) {
+    alert("Summa to‘g‘ri emas");
+    return;
+  }
+
+  if (parseInt(toId) === userId) {
+    alert("O‘zingizga o‘tkaza olmaysiz");
+    return;
+  }
+
+  // Tugmani vaqtincha o‘chirish (double-click oldini olish)
+  const transferBtn = document.querySelector("#transferModal button[onclick='doTransfer()']");
+  if (transferBtn) {
+    transferBtn.disabled = true;
+    transferBtn.innerText = "⏳ Kutilmoqda...";
+  }
+
+  try {
+    const res = await fetch(API_URL + "/api/wallet/transfer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fromId: userId,
+        toId: parseInt(toId),
+        amount: numAmount
+      })
+    });
+
+    const data = await res.json();
+
+    if (!data.success) {
+      alert("❌ " + (data.error || "O‘tkazma amalga oshmadi"));
+      return;
+    }
+
+    alert(
+      `✅ O‘tkazma muvaffaqiyatli!\n\n` +
+      `Kimdan: ${userId}\n` +
+      `Kimga: ${toId}\n` +
+      `Summa: ${numAmount} so‘m\n` +
+      `Yangi balansingiz: ${data.fromBalance} so‘m`
+    );
+
+    closeTransferModal();
+    loadWallet(); // balansni yangilash
+
+  } catch (e) {
+    console.error("Transfer xato:", e);
+    alert("Server bilan bog‘lanib bo‘lmadi");
+  } finally {
+    if (transferBtn) {
+      transferBtn.disabled = false;
+      transferBtn.innerText = "✅ O‘tkazish";
+    }
+  }
+}
+
+function callAdmin() {
+  // ⚠️ O‘zingizning admin telefon raqamingizni yozing
+  const adminPhone = "+998975167605";   // ← bu yerni o‘zgartiring
+  
+  window.location.href = `tel:${adminPhone}`;
+}
+//   npx http-server .                         bu front server uchun powershel kodi faqat lakal
+//   npx http-server . -a 0.0.0.0 -p 8080      bu lakal ham tashqi qurulmalarga pwsh kodi 
+</script>
+
+<script>
+// 🔥 YANGI: kartochka ko'rinadigan holatlar
+const DRIVER_CARD_STATES = ["Accepted", "Arrived", "Running"];
+
+function showTripState(stateName) {
+  document.querySelectorAll("#tripInfo .trip-state").forEach(el => {
+    el.style.display = "none";
+  });
+  const target = document.getElementById("tripState" + stateName);
+  if (target) target.style.display = "block";
+
+  // shared info-row faqat Waiting va Accepted da ko'rinadi
+  const shared = document.getElementById("tripInfoRowShared");
+  if (shared) {
+    shared.style.display =
+      (stateName === "Waiting" || stateName === "Accepted") ? "flex" : "none";
+  }
+
+  // 🔥 YANGI: haydovchi kartochkasi
+  if (DRIVER_CARD_STATES.includes(stateName)) {
+    const card = document.getElementById("driverInfoCard");
+    if (card) card.style.display = "block";
+  } else {
+    clearDriverInfo();   // yashiradi + qiymatlarni tozalaydi
+  }
+}
+let tripWatchInterval = null;
+function watchCurrentTrip() {
+  if (tripWatchInterval) return;
+  tripWatchInterval = setInterval(async () => {
+    try {
+      const orderRes = await fetch(API_URL + "/api/order/passenger/" + window.currentOrderId);
+      const order = await orderRes.json();
+
+      // ============ 1. ORDER YO'Q / BEKOR / YAKUN ============
+      if (!order || order.status === "cancelled" || order.status === "finished") {
+        showTripState(order && order.status === "finished" ? "Finished" : "Cancelled");
+        clearPassengerMap();
+
+        const orderBtn = document.getElementById("orderBtn");
+        const cancelBtn = document.getElementById("cancelOrderBtnPassenger");
+        if (orderBtn) orderBtn.style.display = "block";
+        if (cancelBtn) cancelBtn.style.display = "none";
+
+        clearInterval(tripWatchInterval);
+        tripWatchInterval = null;
+        return;
+      }
+// ============ 2. HAYDOVCHI HALI YO'Q / QIDIRILMOQDA ============
+if (!order.driverId || order.status === "searching") {
+  showTripState("Searching");   // ✅ "Waiting" emas
+  return;
+}
+// 🔥 YANGI: haydovchi qabul qilgan bo'lsa — ism va telefonni yozamiz.
+// Safar "running" bo'lganda ham order.status accepted/arrived bo'lib turadi,
+// shuning uchun bitta joy uchala holatni (Accepted/Arrived/Running) qoplaydi.
+if (order.status === "accepted" || order.status === "arrived" || 
+    (order.driverId && (order.driverName || order.driverPhone))) {
+  setAssignedDriverInfo(order);
+}
+      // ============ 3. SAFAR HOLATI ============
+      const tripRes = await fetch(API_URL + "/api/trip/driver/" + order.driverId);
+      const trip = await tripRes.json();
+      // 🔥 YANGI: haydovchi Start bosgach yo‘lovchida "Bekor qilish" yashiriladi
+      if (trip && (trip.status === "running" || trip.status === "paused")) {
+        const passCancelBtn = document.getElementById("cancelOrderBtnPassenger");
+        if (passCancelBtn) passCancelBtn.style.display = "none";
+      }
+      if (trip && (trip.status === "running" || trip.status === "waiting_paid" || trip.status === "paused")) {
+        showTripState("Running");
+
+        const statusEl = document.getElementById("pTripStatus");
+        if (trip.status === "waiting_paid") {
+          statusEl.innerText = "⏱ Pulli kutish boshlandi";
+          statusEl.style.color = "#f55";
+        } else if (trip.status === "paused") {
+          statusEl.innerText = "⏸ Safar pauzada";
+          statusEl.style.color = "#ff0";
+        } else {
+          statusEl.innerText = "🚕 Safar davom etmoqda";
+          statusEl.style.color = "#0f0";
+        }
+
+        document.getElementById("pTripTime").innerText = trip.time || "00:00";
+        document.getElementById("pTripDistance").innerText = trip.distance || "0.00";
+        document.getElementById("pTripPrice").innerText = trip.price || "0";
+        return;
+      }
+
+      // ============ 4. BUYURTMA HOLATI ============
+      if (order.status === "waiting") {
+        showTripState("Waiting");
+        return;
+      }
+
+      if (order.status === "accepted") {
+        showTripState("Accepted");
+        document.getElementById("pPickupDistance").innerText =
+          order.pickupDistance != null ? Number(order.pickupDistance).toFixed(2) : "—";
+        document.getElementById("pStartPrice").innerText =
+          order.startPrice != null ? order.startPrice : "3000";
+        document.getElementById("pPickupETA").innerText =
+          order.pickupETA != null ? order.pickupETA : "—";
+        return;
+      }
+
+      if (order.status === "arrived") {
+        showTripState("Arrived");
+        const rem = Number(order.freeWaitRemaining ?? 0);
+        const freeWaitEl = document.getElementById("pFreeWaitText");
+        if (rem > 0) {
+          const m = Math.floor(rem / 60);
+          const s = rem % 60;
+          freeWaitEl.innerText = `⏱ Bepul kutish: ${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+          freeWaitEl.style.color = "#0f0";
+        } else {
+          freeWaitEl.innerText = "⏱ Bepul kutish tugadi → pulli kutish";
+          freeWaitEl.style.color = "#f55";
+        }
+        return;
+      }
+    } catch (e) {
+      console.error("watchCurrentTrip xato:", e);
+    }
+  }, 2000);
+}
+</script>
+</body>
+
+</html>
