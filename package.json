@@ -1,1 +1,15 @@
-
+{
+  "name": "mtaxi-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MTaxi Android ilova (Capacitor)",
+  "dependencies": {
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/geolocation": "^6.1.0",
+    "@capacitor/app": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}
