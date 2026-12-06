@@ -1,1 +1,12 @@
-
+{
+  "appId": "uz.mtaxi.app",
+  "appName": "MTaxi",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": true
+  }
+}
