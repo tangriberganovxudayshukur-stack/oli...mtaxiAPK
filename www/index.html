@@ -1022,11 +1022,17 @@ fetch(API_URL + "/api/driver/location", {
 
   } //funksiya tugashdi
 
-  function onError(err) {
-
-    console.log("GPS xato:", err.message);
-
+ function onError(err) {
+  console.error("GPS xato:", err.message, "code:", err.code);
+  
+  if (err.code === 1) {
+    alert('❌ GPS ruxsati rad etilgan.\n\nSozlamalar → Ilovalar → MTaxi → Ruxsatlar → Joylashuv → "Ruxsat berish"');
+  } else if (err.code === 2) {
+    alert('📍 GPS o\'chirilgan.\n\nIltimos, telefonning yuqori panelidan joylashuvni (GPS) yoqing.');
+  } else if (err.code === 3) {
+    console.warn('GPS vaqt tugadi, qayta urinilmoqda...');
   }
+}
 
   function calculate() {
 
@@ -1121,17 +1127,19 @@ function enableTracking() {
   );
 }//Funksiya tugadi
 
-function goOnline() {
-  if (!userId) { 
-    alert("Avval tizimga kiring!"); 
-    return; 
-  }
-  if (!navigator.onLine) {
-    alert("Internet yo‘q. Linyaga chiqib bo‘lmaydi.");
-    return;
+async function goOnline() {
+  if (!userId) { alert("Avval tizimga kiring!"); return; }
+  if (!navigator.onLine) { alert("Internet yo'q. Linyaga chiqib bo'lmaydi."); return; }
+  
+  // 🔥 GPS ruxsatini so'rash
+  const granted = await requestLocationPermission();
+  if (!granted) return;
+  
+  // 🔥 Xaritani darhol ko'rsatish (GPS kelguncha Tashkent markazi)
+  if (!yMap) {
+    initMap(41.311081, 69.240562);  // Tashkent
   }
   
-  // 🔥 Backendga so‘rov (balans tekshiriladi)
   fetch(API_URL + "/api/driver/online", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -1140,12 +1148,10 @@ function goOnline() {
   .then(res => res.json())
   .then(data => {
     if (!data.success) {
-      // Manfiy balans yoki boshqa xato
-      alert("🚫 " + (data.error || "Linyaga chiqib bo‘lmadi"));
+      alert("🚫 " + (data.error || "Linyaga chiqib bo'lmadi"));
       return;
     }
     
-    // Muvaffaqiyatli
     isOnline = true;
     document.getElementById("goOnlineBtn").style.display = "none";
     document.getElementById("goOfflineBtn").style.display = "block";
@@ -1156,7 +1162,7 @@ function goOnline() {
   })
   .catch(err => {
     console.error("Online status xato:", err);
-    alert("Server bilan bog‘lanib bo‘lmadi");
+    alert("Server bilan bog'lanib bo'lmadi");
   });
 }
 
@@ -1229,28 +1235,33 @@ let yMap;
 let driverPlacemark;
 let route = null;
 
+let mapInitializing = false;
+
 function initMap(lat, lng) {
+  if (yMap || mapInitializing) return;
+  mapInitializing = true;
+  
   ymaps.ready(() => {
+    if (yMap) { mapInitializing = false; return; }
+    
     yMap = new ymaps.Map("map", {
       center: [lat, lng],
       zoom: 16,
       controls: []
     });
-
+    
     driverPlacemark = new ymaps.Placemark(
       [lat, lng],
       { balloonContent: "🚕 Siz shu yerdasiz" },
       { preset: "islands#greenDotIcon" }
     );
-
+    
     yMap.geoObjects.add(driverPlacemark);
+    mapInitializing = false;
   });
-document.getElementById("mapLoading")?.remove();
-
-setTimeout(() => {
-  yMap.container.fitToViewport();
-}, 300);
-
+  
+  document.getElementById("mapLoading")?.remove();
+  setTimeout(() => { if (yMap) yMap.container.fitToViewport(); }, 300);
 }
 
 let role = null;
@@ -1678,18 +1689,32 @@ function initPassengerMap(lat, lng) {
 }
 
 
-function locatePassenger() {
+async function locatePassenger() {
   if (useManualLocation) {
-    console.log("📌 Qo‘lda tanlangan joy ishlatilmoqda");
+    console.log("📌 Qo'lda tanlangan joy ishlatilmoqda");
     return;
   }
-
   if (pMap) return;
-
-  navigator.geolocation.getCurrentPosition(pos => {
-    const { latitude, longitude } = pos.coords;
-    initPassengerMap(latitude, longitude);
-  });
+  
+  const granted = await requestLocationPermission();
+  if (!granted) {
+    // Ruxsat berilmasa ham xaritani Tashkent bilan ko'rsatamiz
+    initPassengerMap(41.311081, 69.240562);
+    return;
+  }
+  
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      const { latitude, longitude } = pos.coords;
+      initPassengerMap(latitude, longitude);
+    },
+    err => {
+      console.error('Passenger GPS xato:', err);
+      // Zaxira: Tashkent
+      initPassengerMap(41.311081, 69.240562);
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+  );
 }
 
  async function orderTaxi() {
