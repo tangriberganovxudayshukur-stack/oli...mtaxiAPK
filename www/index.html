@@ -589,6 +589,35 @@ style="display:none; font-size:0.95rem; color:#0f0; margin-top:18px; line-height
 <script>
  // 📌 Telefon va kompyuter uchun IP ni aniqlash
 const API_URL = "https://oli-mtaxi-backend.onrender.com";
+	// ==================== GPS RUXSAT SO'RASH ====================
+async function requestLocationPermission() {
+  const GeoPlugin = window.Capacitor?.Plugins?.Geolocation;
+  
+  if (!GeoPlugin) {
+    console.warn('⚠️ Capacitor Geolocation plugin topilmadi');
+    return true; // brauzer API sinab ko'riladi
+  }
+  
+  try {
+    const perm = await GeoPlugin.checkPermissions();
+    if (perm.location === 'granted') {
+      console.log('✅ GPS ruxsati bor');
+      return true;
+    }
+    
+    const req = await GeoPlugin.requestPermissions();
+    if (req.location === 'granted') {
+      console.log('✅ GPS ruxsati berildi');
+      return true;
+    }
+    
+    alert('❌ GPS ruxsati berilmadi.\n\nIltimos, telefon sozlamalaridan "MTaxi" ilovasiga joylashuv ruxsatini bering:\nSozlamalar → Ilovalar → MTaxi → Ruxsatlar → Joylashuv');
+    return false;
+  } catch (e) {
+    console.error('Permission xato:', e);
+    return true;
+  }
+}
   let routeDrawn = false;
 
   let useManualLocation = false;
