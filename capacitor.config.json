@@ -2,9 +2,16 @@
   "appId": "uz.mtaxi.app",
   "appName": "MTaxi",
   "webDir": "www",
-  "server": {
-    "androidScheme": "https"
-  },
+ "server": {
+  "androidScheme": "http",
+  "hostname": "uz.mtaxi.app",
+  "allowNavigation": [
+    "api-maps.yandex.ru",
+    "*.yandex.ru",
+    "*.yandex.net",
+    "oli-mtaxi-backend.onrender.com"
+  ]
+},
   "android": {
     "allowMixedContent": false,
     "webContentsDebuggingEnabled": true
