@@ -32,7 +32,16 @@ jobs:
 
       - name: Sync Capacitor
         run: npx cap sync android
-
+        
+ - name: Add location permissions to AndroidManifest.xml
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          if ! grep -q "ACCESS_FINE_LOCATION" "$MANIFEST"; then
+            sed -i 's|\(<manifest[^>]*>\)|\1\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />|' "$MANIFEST"
+          fi
+          echo "=== Manifest content ==="
+          cat "$MANIFEST"
+          
       - name: Build Debug APK
         run: |
           cd android
