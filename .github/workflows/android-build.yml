@@ -33,7 +33,7 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
         
- - name: Add location permissions to AndroidManifest.xml
+      - name: Add location permissions to AndroidManifest.xml
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
           if ! grep -q "ACCESS_FINE_LOCATION" "$MANIFEST"; then
