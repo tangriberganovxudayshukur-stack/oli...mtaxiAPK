@@ -1134,12 +1134,7 @@ async function goOnline() {
   // 🔥 GPS ruxsatini so'rash
   const granted = await requestLocationPermission();
   if (!granted) return;
-  
-  // 🔥 Xaritani darhol ko'rsatish (GPS kelguncha Tashkent markazi)
-  if (!yMap) {
-    initMap(41.311081, 69.240562);  // Tashkent
-  }
-  
+   
   fetch(API_URL + "/api/driver/online", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
